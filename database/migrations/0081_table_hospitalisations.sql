@@ -1,0 +1,30 @@
+-- Table 11 (revisee 13/07/2026) : hospitalisations rattachees au lit et au service.
+-- Cycle de vie en_cours -> terminee (Workflow Engine, type hospitalisation).
+CREATE TABLE hospitalisations (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    patient_id INT UNSIGNED NOT NULL,
+    etablissement_id INT UNSIGNED NOT NULL,
+    service_id INT UNSIGNED NOT NULL,
+    lit_id INT UNSIGNED NOT NULL,
+    medecin_id INT UNSIGNED NOT NULL,
+    motif TEXT NOT NULL,
+    date_admission DATETIME NOT NULL,
+    date_sortie_prevue DATE NULL DEFAULT NULL,
+    date_sortie DATETIME NULL DEFAULT NULL,
+    statut ENUM('en_cours', 'terminee') NOT NULL DEFAULT 'en_cours',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL DEFAULT NULL,
+    PRIMARY KEY (id),
+    KEY idx_hospitalisations_patient (patient_id),
+    KEY idx_hospitalisations_etablissement (etablissement_id),
+    KEY idx_hospitalisations_service (service_id),
+    KEY idx_hospitalisations_lit (lit_id),
+    KEY idx_hospitalisations_medecin (medecin_id),
+    KEY idx_hospitalisations_statut (statut),
+    CONSTRAINT fk_hospitalisations_patient FOREIGN KEY (patient_id) REFERENCES patients (id),
+    CONSTRAINT fk_hospitalisations_etablissement FOREIGN KEY (etablissement_id) REFERENCES etablissements (id),
+    CONSTRAINT fk_hospitalisations_service FOREIGN KEY (service_id) REFERENCES services (id),
+    CONSTRAINT fk_hospitalisations_lit FOREIGN KEY (lit_id) REFERENCES lits (id),
+    CONSTRAINT fk_hospitalisations_medecin FOREIGN KEY (medecin_id) REFERENCES utilisateurs (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

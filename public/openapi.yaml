@@ -1,0 +1,47 @@
+openapi: 3.0.3
+info:
+  title: SGES API
+  version: 1.0.0
+servers:
+  - url: https://api.example.sn/api/v1
+paths:
+  /auth/login:
+    post:
+      summary: Connexion utilisateur
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Connexion reussie
+        '401':
+          description: Identifiants invalides
+  /auth/refresh:
+    post:
+      summary: Renouvellement du token
+      responses:
+        '501':
+          description: Non implemente
+  /auth/profile:
+    get:
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil utilisateur
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,21 @@
+CREATE TABLE medicaments_ordonnance (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ordonnance_id INT UNSIGNED NOT NULL,
+    referentiel_medicament_id INT UNSIGNED NOT NULL,
+    dosage VARCHAR(100) NOT NULL,
+    forme_galenique VARCHAR(100) NULL DEFAULT NULL,
+    quantite_par_prise DECIMAL(6,2) NOT NULL,
+    prises_par_jour TINYINT UNSIGNED NOT NULL,
+    moment_prise VARCHAR(150) NULL DEFAULT NULL,
+    voie_administration VARCHAR(100) NULL DEFAULT NULL,
+    duree_jours SMALLINT UNSIGNED NOT NULL,
+    quantite_totale DECIMAL(8,2) NOT NULL,
+    instructions_particulieres VARCHAR(255) NULL DEFAULT NULL,
+    substitution_generique TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_medicaments_ordonnance_ordonnance (ordonnance_id),
+    KEY idx_medicaments_ordonnance_referentiel (referentiel_medicament_id),
+    CONSTRAINT fk_medicaments_ordonnance_ordonnance FOREIGN KEY (ordonnance_id) REFERENCES ordonnances (id),
+    CONSTRAINT fk_medicaments_ordonnance_referentiel FOREIGN KEY (referentiel_medicament_id) REFERENCES referentiel_medicaments (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

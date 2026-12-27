@@ -1,0 +1,21 @@
+CREATE TABLE allergies (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    patient_id INT UNSIGNED NOT NULL,
+    nom_allergene TEXT NOT NULL,
+    categorie ENUM('medicamenteuse', 'alimentaire', 'environnementale', 'chimique', 'autre') NOT NULL,
+    niveau_gravite ENUM('faible', 'moderee', 'elevee', 'critique') NOT NULL,
+    reaction_observee TEXT NULL DEFAULT NULL,
+    date_decouverte DATE NULL DEFAULT NULL,
+    origine_information VARCHAR(255) NULL DEFAULT NULL,
+    medecin_declarant_id INT UNSIGNED NULL DEFAULT NULL,
+    commentaires TEXT NULL DEFAULT NULL,
+    statut ENUM('actif', 'resolu', 'archive') NOT NULL DEFAULT 'actif',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL DEFAULT NULL,
+    KEY idx_allergies_patient (patient_id),
+    KEY idx_allergies_statut (statut),
+    KEY idx_allergies_gravite (niveau_gravite),
+    CONSTRAINT fk_allergies_patient FOREIGN KEY (patient_id) REFERENCES patients (id),
+    CONSTRAINT fk_allergies_medecin FOREIGN KEY (medecin_declarant_id) REFERENCES utilisateurs (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

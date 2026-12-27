@@ -1,0 +1,22 @@
+CREATE TABLE utilisateurs (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    etablissement_id INT UNSIGNED NOT NULL,
+    role_id INT UNSIGNED NOT NULL,
+    nom VARCHAR(100) NOT NULL,
+    prenom VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    telephone VARCHAR(30) NULL,
+    mot_de_passe VARCHAR(255) NOT NULL,
+    statut ENUM('actif', 'suspendu') NOT NULL DEFAULT 'actif',
+    derniere_connexion TIMESTAMP NULL DEFAULT NULL,
+    secret_2fa VARCHAR(255) NULL DEFAULT NULL,
+    deux_fa_active TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL DEFAULT NULL,
+    UNIQUE KEY uk_utilisateurs_email (email),
+    KEY idx_utilisateurs_etablissement (etablissement_id),
+    KEY idx_utilisateurs_role (role_id),
+    CONSTRAINT fk_utilisateurs_etablissement FOREIGN KEY (etablissement_id) REFERENCES etablissements (id),
+    CONSTRAINT fk_utilisateurs_role FOREIGN KEY (role_id) REFERENCES roles (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

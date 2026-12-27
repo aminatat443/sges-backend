@@ -1,0 +1,20 @@
+CREATE TABLE liste_attente (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    patient_id INT UNSIGNED NOT NULL,
+    etablissement_id INT UNSIGNED NOT NULL,
+    professionnel_ressource_id INT UNSIGNED NULL DEFAULT NULL,
+    specialite VARCHAR(150) NULL DEFAULT NULL,
+    priorite ENUM('normale', 'urgente') NOT NULL DEFAULT 'normale',
+    date_inscription DATE NOT NULL,
+    statut ENUM('en_attente', 'propose', 'satisfait', 'expire') NOT NULL DEFAULT 'en_attente',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL DEFAULT NULL,
+    KEY idx_liste_attente_patient (patient_id),
+    KEY idx_liste_attente_etablissement (etablissement_id),
+    KEY idx_liste_attente_professionnel (professionnel_ressource_id),
+    KEY idx_liste_attente_statut (statut),
+    CONSTRAINT fk_liste_attente_patient FOREIGN KEY (patient_id) REFERENCES patients (id),
+    CONSTRAINT fk_liste_attente_etablissement FOREIGN KEY (etablissement_id) REFERENCES etablissements (id),
+    CONSTRAINT fk_liste_attente_professionnel FOREIGN KEY (professionnel_ressource_id) REFERENCES ressources_planifiables (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

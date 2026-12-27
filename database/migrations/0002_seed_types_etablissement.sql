@@ -1,0 +1,16 @@
+INSERT INTO types_etablissement (libelle) VALUES
+    ('Hopital'),
+    ('CHU'),
+    ('Clinique'),
+    ('Centre de sante'),
+    ('Poste de sante'),
+    ('Cabinet medical'),
+    ('Cabinet dentaire'),
+    ('Cabinet de sage-femme'),
+    ('Laboratoire'),
+    ('Centre d''imagerie'),
+    ('Centre de dialyse'),
+    ('Banque de sang'),
+    ('Pharmacie hospitaliere'),
+    ('Centre de reeducation'),
+    ('Autre');

@@ -1,0 +1,42 @@
+INSERT INTO matrice_rbac (role_id, module, action, autorise)
+SELECT r.id, m.module, m.action, 1
+FROM roles r
+CROSS JOIN (
+    SELECT 'allergies' AS module, 'view' AS action, 'super_administrateur' AS role_nom
+    UNION ALL SELECT 'allergies', 'view', 'administrateur_etablissement'
+    UNION ALL SELECT 'allergies', 'view', 'directeur'
+    UNION ALL SELECT 'allergies', 'view', 'medecin'
+    UNION ALL SELECT 'allergies', 'view', 'chirurgien'
+    UNION ALL SELECT 'allergies', 'view', 'infirmier'
+    UNION ALL SELECT 'allergies', 'view', 'secretaire'
+    UNION ALL SELECT 'allergies', 'view', 'agent_accueil'
+    UNION ALL SELECT 'allergies', 'create', 'super_administrateur'
+    UNION ALL SELECT 'allergies', 'create', 'administrateur_etablissement'
+    UNION ALL SELECT 'allergies', 'create', 'medecin'
+    UNION ALL SELECT 'allergies', 'create', 'infirmier'
+    UNION ALL SELECT 'allergies', 'update', 'super_administrateur'
+    UNION ALL SELECT 'allergies', 'update', 'administrateur_etablissement'
+    UNION ALL SELECT 'allergies', 'update', 'medecin'
+    UNION ALL SELECT 'allergies', 'desactiver', 'super_administrateur'
+    UNION ALL SELECT 'allergies', 'desactiver', 'administrateur_etablissement'
+    UNION ALL SELECT 'allergies', 'desactiver', 'medecin'
+    UNION ALL SELECT 'antecedents', 'view', 'super_administrateur'
+    UNION ALL SELECT 'antecedents', 'view', 'administrateur_etablissement'
+    UNION ALL SELECT 'antecedents', 'view', 'directeur'
+    UNION ALL SELECT 'antecedents', 'view', 'medecin'
+    UNION ALL SELECT 'antecedents', 'view', 'chirurgien'
+    UNION ALL SELECT 'antecedents', 'view', 'infirmier'
+    UNION ALL SELECT 'antecedents', 'view', 'secretaire'
+    UNION ALL SELECT 'antecedents', 'view', 'agent_accueil'
+    UNION ALL SELECT 'antecedents', 'create', 'super_administrateur'
+    UNION ALL SELECT 'antecedents', 'create', 'administrateur_etablissement'
+    UNION ALL SELECT 'antecedents', 'create', 'medecin'
+    UNION ALL SELECT 'antecedents', 'create', 'infirmier'
+    UNION ALL SELECT 'antecedents', 'update', 'super_administrateur'
+    UNION ALL SELECT 'antecedents', 'update', 'administrateur_etablissement'
+    UNION ALL SELECT 'antecedents', 'update', 'medecin'
+    UNION ALL SELECT 'antecedents', 'desactiver', 'super_administrateur'
+    UNION ALL SELECT 'antecedents', 'desactiver', 'administrateur_etablissement'
+    UNION ALL SELECT 'antecedents', 'desactiver', 'medecin'
+) m
+WHERE r.nom = m.role_nom;

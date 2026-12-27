@@ -1,0 +1,21 @@
+CREATE TABLE etablissements (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    code_etablissement VARCHAR(30) NOT NULL,
+    nom VARCHAR(150) NOT NULL,
+    type_etablissement_id INT UNSIGNED NOT NULL,
+    region VARCHAR(100) NOT NULL,
+    departement VARCHAR(100) NOT NULL,
+    commune VARCHAR(100) NOT NULL,
+    adresse VARCHAR(255) NOT NULL,
+    telephone VARCHAR(30) NOT NULL,
+    email VARCHAR(150) NULL,
+    responsable VARCHAR(150) NULL,
+    statut ENUM('actif', 'suspendu', 'maintenance', 'archive') NOT NULL DEFAULT 'actif',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL DEFAULT NULL,
+    UNIQUE KEY uk_etablissements_code (code_etablissement),
+    KEY idx_etablissements_statut (statut),
+    KEY idx_etablissements_type (type_etablissement_id),
+    CONSTRAINT fk_etablissements_type FOREIGN KEY (type_etablissement_id) REFERENCES types_etablissement (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

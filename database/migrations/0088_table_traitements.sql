@@ -1,0 +1,28 @@
+-- Module Traitements (14/07/2026, chapitre 3.9-D), table 88 : prise en charge therapeutique.
+CREATE TABLE traitements (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    patient_id INT UNSIGNED NOT NULL,
+    etablissement_id INT UNSIGNED NOT NULL,
+    medecin_id INT UNSIGNED NOT NULL,
+    infirmier_referent_id INT UNSIGNED NULL DEFAULT NULL,
+    libelle VARCHAR(200) NOT NULL,
+    observations TEXT NULL DEFAULT NULL,
+    date_debut DATE NOT NULL,
+    date_fin_prevue DATE NULL DEFAULT NULL,
+    date_fin DATETIME NULL DEFAULT NULL,
+    statut ENUM('en_attente', 'en_cours', 'suspendu', 'a_renouveler', 'termine', 'arrete', 'expire') NOT NULL DEFAULT 'en_attente',
+    motif_arret VARCHAR(255) NULL DEFAULT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL DEFAULT NULL,
+    PRIMARY KEY (id),
+    KEY idx_traitements_patient (patient_id),
+    KEY idx_traitements_etablissement (etablissement_id),
+    KEY idx_traitements_medecin (medecin_id),
+    KEY idx_traitements_infirmier (infirmier_referent_id),
+    KEY idx_traitements_statut (statut),
+    CONSTRAINT fk_traitements_patient FOREIGN KEY (patient_id) REFERENCES patients (id),
+    CONSTRAINT fk_traitements_etablissement FOREIGN KEY (etablissement_id) REFERENCES etablissements (id),
+    CONSTRAINT fk_traitements_medecin FOREIGN KEY (medecin_id) REFERENCES utilisateurs (id),
+    CONSTRAINT fk_traitements_infirmier FOREIGN KEY (infirmier_referent_id) REFERENCES utilisateurs (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

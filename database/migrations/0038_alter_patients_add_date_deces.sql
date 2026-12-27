@@ -1,0 +1,1 @@
+ALTER TABLE patients ADD COLUMN date_deces DATE NULL DEFAULT NULL AFTER statut;

@@ -1,0 +1,30 @@
+# SGES - Le code applicatif est range sous frontend/ et backend/.
+# Les URLs historiques restent servies depuis frontend/public/.
+
+# Ne jamais afficher la liste des fichiers du dossier.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Les ressources frontend et l'API backend restent accessibles directement.
+    RewriteRule ^frontend/ - [L]
+
+    # Compatibilite avec l'ancienne URL du simulateur DPU.
+    RewriteRule ^public/mock_dpu_api\.php$ backend/public/mock_dpu_api.php [L]
+    RewriteRule ^mock_dpu_api\.php$ backend/public/mock_dpu_api.php [L]
+
+    # Compatibilite avec les anciens liens en /public/.
+    RewriteRule ^public/(.*)$ frontend/public/$1 [L]
+
+    # Route les URLs API imbriquees vers le front controller backend.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^backend/public/ backend/public/index.php [QSA,L]
+
+    RewriteRule ^backend/ - [L]
+
+    # Le site MVC conserve ses URLs historiques sans afficher frontend/public/.
+    RewriteRule ^$ frontend/public/index.php [L]
+    RewriteRule ^(.*)$ frontend/public/$1 [L]
+</IfModule>

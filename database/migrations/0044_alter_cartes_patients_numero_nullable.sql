@@ -1,0 +1,1 @@
+ALTER TABLE cartes_patients MODIFY numero_carte VARCHAR(20) NULL DEFAULT NULL;

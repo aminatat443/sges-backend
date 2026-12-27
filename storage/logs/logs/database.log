@@ -1,0 +1,7 @@
+[2026-08-20 11:49:43] SQLSTATE[HY000] [1698] Access denied for user 'root'@'localhost'
+[2026-08-20 11:50:13] SQLSTATE[HY000] [1698] Access denied for user 'root'@'localhost'
+[2026-08-20 11:52:51] SQLSTATE[HY000] [1698] Access denied for user 'root'@'localhost'
+[2026-12-12 01:20:18] SQLSTATE[08006] [7] connection to server at "127.0.0.1", port 5432 failed: fe_sendauth: no password supplied
+[2026-12-14 01:58:10] SQLSTATE[08006] [7] connection to server at "127.0.0.1", port 5432 failed: fe_sendauth: no password supplied
+[2026-12-14 01:58:31] SQLSTATE[08006] [7] connection to server at "127.0.0.1", port 5432 failed: fe_sendauth: no password supplied
+[2026-12-14 14:57:04] SQLSTATE[08006] [7] connection to server at "127.0.0.1", port 5432 failed: fe_sendauth: no password supplied
