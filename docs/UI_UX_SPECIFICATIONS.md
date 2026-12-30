@@ -28,7 +28,9 @@
 
 ### Accueil public statique
 
-- `/frontend/` est le point d'entree vers la page publique d'origine CHU Novacare rendue par le portail PHP historique, configure par `SGES_PATIENT_PORTAL_URL`. Les routes publiques utilisent `/frontend/...`; `/frontend/public/` est un chemin physique interne.
+- `/frontend/` sur Netlify redirige vers la page publique d'origine CHU Novacare rendue par le portail PHP historique sous `/frontend/` sur le backend; `SGES_PATIENT_PORTAL_URL` contient cette URL complete. Les routes publiques utilisent `/frontend/...`; `/frontend/public/` est un chemin physique local uniquement.
+- Le backend sert le portail MVC historique sous `/frontend/...` et conserve l'API REST sous `/api/v1/...`; CSS, JavaScript et images du portail proviennent du site frontend statique configure.
+- Sur Netlify, `SGES_PATIENT_PORTAL_URL` est une variable de build obligatoire; la configuration de build injecte l'URL et refuse de publier une page d'accueil sans portail configure.
 - Aucun ecran intermediaire visible ni bouton « Ouvrir le site » : redirection automatique; seul un message d'erreur apparait si l'URL du portail manque ou est invalide.
 - L'accueil conserve le vrai layout, le diaporama des photos hospitalieres, les services, les parcours patients, les horaires et les interactions existantes; ne pas le remplacer par une page de substitution simplifiee.
 - Le formulaire unifie patient/personnel et l'inscription s'ouvrent dans la modale deja presente sur cet accueil, avec les controles CSRF et les deux realms cloisonnes.

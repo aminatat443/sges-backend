@@ -14,6 +14,11 @@ fixer `CORS_ALLOWED_ORIGINS` a l'origine frontend exacte, puis installer les dep
 `COOKIE_SAMESITE=Lax` convient aux sous-domaines du meme site; utiliser `None` uniquement avec
 HTTPS lorsque frontend et backend sont cross-site. `FRONTEND_URL` doit contenir l'URL publique de
 base du frontend (sans `/public`); elle sert aux retours vers l'accueil public.
+Pour servir le portail PHP historique avec l'API sur Render, conserver `FRONTEND_URL` sur le site
+Netlify, definir `SGES_FRONTEND_STATIC_URL` sur son origine (par exemple
+`https://novacare-s.netlify.app`) et utiliser `COOKIE_SAMESITE=None` pour les appels API cross-site.
+Les routes PHP historiques sont disponibles sous `/frontend/...`; les routes API existantes gardent
+leur chemin `/api/v1/...`.
 
 ```bash
 composer install
@@ -26,11 +31,10 @@ et patients appliquent les permissions RBAC, le cloisonnement par etablissement 
 projections sans donnees medicales ou secrets dans les listes. Les autres modules restent
 desactives jusqu'a migration de leurs regles d'acces et projections.
 
-Le MVC historique conserve des references locales au dossier frontend. Ses routes et assets publics
-utilisent `/frontend/...`; `/frontend/public/` est uniquement le chemin physique du front controller.
-L'accueil public original (images, diaporama et modale unifiee) reste rendu par ce MVC; `frontend/index.html` y redirige.
-Seule l'API REST est autonome pour le deploiement separe en l'etat; le portail PHP et ses assets
-doivent etre servis ensemble jusqu'a la fin de leur migration.
+Le MVC historique conserve des routes sous `/frontend/...`; `/frontend/public/` est uniquement le
+chemin physique du front controller en local. Sur Render, le front controller du backend distribue
+ces routes vers le MVC, et les vues chargent CSS, JavaScript et images depuis le site Netlify configure.
+L'accueil public original, son diaporama et sa modale unifiee sont ainsi conserves.
 
 ## Docker
 

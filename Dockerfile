@@ -9,6 +9,7 @@ RUN apt-get update \
         libonig-dev \
         libpng-dev \
         libpq-dev \
+        unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j2 gd mbstring opcache pdo_pgsql \
     && a2enmod headers rewrite \

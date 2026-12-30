@@ -11,10 +11,15 @@ function asset(string $path): string
 {
     $chemin = ltrim($path, '/');
     $fichier = SGES_ROOT . '/frontend/public/assets/' . $chemin;
+    $staticBase = rtrim(trim((string) ($_ENV['SGES_FRONTEND_STATIC_URL'] ?? '')), '/');
 
     // Cache-busting : la version suit la date de modification du fichier, ainsi
     // toute mise a jour CSS/JS est immediatement visible sans vider le cache.
     $version = is_file($fichier) ? (string) filemtime($fichier) : '1';
+
+    if ($staticBase !== '') {
+        return $staticBase . '/assets/' . $chemin . '?v=' . $version;
+    }
 
     return base_path() . '/assets/' . $chemin . '?v=' . $version;
 }

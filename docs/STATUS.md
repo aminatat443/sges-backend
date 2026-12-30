@@ -1,6 +1,6 @@
 # Statut SGES
 
-Derniere mise a jour: 2026-12-29
+Derniere mise a jour: 2026-12-30
 
 ## Etat
 
@@ -12,6 +12,15 @@ Derniere mise a jour: 2026-12-29
 - Base MySQL originale: conservee jusqu'a validation complete.
 - Base PostgreSQL locale `sges` migree depuis la base MySQL active `sgess`; la source est conservee.
 - Les dossiers `frontend/` et `backend/` sont crees; le MVC historique reste a migrer.
+
+## Correction - echec du build Render (2026-12-30)
+
+- Le journal complet confirme que Composer echouait en extrayant les distributions ZIP: l'image n'avait ni l'extension PHP `zip`, ni les commandes `unzip`/`7z`.
+- Le paquet systeme `unzip` est ajoute au Dockerfile afin de permettre a Composer d'extraire les dependances, sans ajouter d'extension PHP inutile au runtime.
+- Fichiers modifies: `backend/Dockerfile` et ce statut. Fonctionnalites conservees; aucune route ni migration ajoutee.
+- Verification: manifestes Composer valides, installation reelle des dependances avec les options du Dockerfile reussie localement sous PHP 8.4, `git diff --check` reussi. Aucun manifeste Composer n'a ete modifie.
+- Verification restante: construire et redeployer l'image sur Render; Docker n'est pas installe dans cet environnement.
+- Prochaine phase: relancer le deploy Render et verifier l'etat HTTP du portail et de l'API.
 
 ## Identite visuelle - nouveau logo (2026-12-29)
 
@@ -71,6 +80,18 @@ Derniere mise a jour: 2026-12-29
 - Verification: requetes PostgreSQL operations, pre-alertes et examens executees; requete de check-in executee dans une transaction annulee; vues bloc (planning et operations effectuees) rendues avec role de test autorise; toutes les recherches de fonctions MySQL ciblees sont sans resultat; lint syntaxique des 305 fichiers PHP applicatifs, test d'autorisation et connexion PostgreSQL.
 - Incident restant: aucune erreur PostgreSQL recente reproduite sur ces parcours; la revue automatique n'equivaut pas a un parcours manuel authentifie de chaque ecran.
 - Prochaine phase: recharger les pages du bloc et continuer la validation fonctionnelle par module.
+
+## Correction - configuration du portail sur Netlify (2026-12-30)
+
+- La page `novacare-s.netlify.app` affichait le message « l'adresse du portail n'est pas configuree »: les variables d'environnement Netlify ne sont pas exposees automatiquement au JavaScript du navigateur.
+- Ajout de `netlify.toml` et d'un script Node de build qui genere `dist/portal-config.js` depuis `SGES_PATIENT_PORTAL_URL`; le build echoue explicitement si l'URL HTTPS publique du portail PHP manque ou est invalide. Netlify publie maintenant `dist`.
+- L'accueil charge la configuration generee avant son bootstrap; detection automatique locale conservee. README frontend et specification UI/UX documentent la variable a definir dans Netlify.
+- Fichiers modifies: `frontend/netlify.toml`, `frontend/netlify-build.mjs`, `frontend/portal-config.js`, `frontend/index.html`, `frontend/.gitignore`, `frontend/README.md`, `backend/docs/UI_UX_SPECIFICATIONS.md` et ce statut.
+- Fonctionnalites conservees: accueil et redirection vers le portail PHP avec `portal=1`, URLs locales detectees automatiquement; routes et migrations ajoutees: aucune.
+- Verification: build bloque avec message explicite sans variable; build valide avec URL HTTPS fictive, bundle statique complet et redirection navigateur simulee; syntaxe JavaScript et `git diff --check`.
+- L'URL Render fournie (`https://sges-backend-bkqp.onrender.com`) correspond au deploiement API: son image a `backend/public/` comme racine et ne sert pas les routes MVC historiques `/frontend/...`. Elle ne peut donc pas etre utilisee comme cible `SGES_PATIENT_PORTAL_URL`.
+- Incident restant: il faut soit deployer le portail PHP historique sur Render, soit fournir l'URL HTTPS d'un portail PHP deja deploye. Aucun acces Netlify ni authentification GitHub n'est configure dans cet environnement; le site distant n'a pas ete publie.
+- Prochaine phase: confirmer ou fournir l'URL du portail PHP avant de configurer Netlify et relancer le deploy.
 
 ## Contraintes en cours
 

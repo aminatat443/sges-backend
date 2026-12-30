@@ -60,10 +60,11 @@ final class AccueilController extends Controller
     private static function imagesHero(): array
     {
         $dossier = SGES_ROOT . '/frontend/public/assets/images/';
+        $assetsExternes = trim((string) ($_ENV['SGES_FRONTEND_STATIC_URL'] ?? '')) !== '';
         $candidats = ['img_1.jpg', 'img_2png.png', 'img_3.png', 'img_4.jpg', 'imgs_5.jpg'];
         $images = [];
         foreach ($candidats as $fichier) {
-            if (is_file($dossier . $fichier)) {
+            if ($assetsExternes || is_file($dossier . $fichier)) {
                 $images[] = asset('images/' . $fichier);
             }
         }

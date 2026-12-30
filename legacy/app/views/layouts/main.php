@@ -191,6 +191,9 @@
     foreach (['logo.svg', 'logo.png', 'logo.webp', 'logo.jpg', 'logo.jpeg'] as $candidatLogo) {
         if (is_file($dossierLogos . $candidatLogo)) { $fichierLogo = $candidatLogo; break; }
     }
+    if ($fichierLogo === null && trim((string) ($_ENV['SGES_FRONTEND_STATIC_URL'] ?? '')) !== '') {
+        $fichierLogo = 'logo.svg';
+    }
 
     // Fil d'ariane (charte §3) : Accueil > Section > Page courante.
     $filAriane = [['Accueil', url('/dashboard')]];
