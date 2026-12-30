@@ -1,6 +1,8 @@
 <?php
 $logoUrl = asset('images/logo.svg');
 patient_connecte(); // resynchronise le nom en session depuis le dossier (evite un ancien nom affiche)
+$messageErreurConnexion = trim((string) ($_SESSION['auth_erreur_connexion'] ?? ''));
+unset($_SESSION['auth_erreur_connexion']);
 $estPatient = !empty($_SESSION['patient_id']);
 $nomPatient = trim((string) ($_SESSION['patient_nom_complet'] ?? ''));
 $initialesPatient = strtoupper(mb_substr($nomPatient, 0, 1) . mb_substr((string) (explode(' ', $nomPatient . ' ')[1] ?? ''), 0, 1));
@@ -12,6 +14,7 @@ if ($initialesPatient === '') { $initialesPatient = 'P'; }
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($titre ?? 'CHU Novacare') ?></title>
   <meta name="description" content="CHU Novacare : prise de rendez-vous en ligne, tickets de consultation, services et tarifs.">
+  <link rel="icon" href="<?= e(asset('images/icon-192.png')) ?>" type="image/png" sizes="192x192">
   <script>
     (function () { try { if (localStorage.getItem('sges-theme') === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); } } catch (e) {} })();
   </script>
@@ -91,7 +94,7 @@ if ($initialesPatient === '') { $initialesPatient = 'P'; }
             <img src="<?= e($logoUrl) ?>" alt="CHU Novacare" style="height:64px;background:#fff;border-radius:12px;padding:8px;margin-bottom:12px;">
             <p style="font-size:14px;line-height:1.6;color:#94A3B8;max-width:320px;">
               Établissement public d'excellence : soins, enseignement et recherche.
-              Avenue Cheikh Anta Diop, Fann Résidence, BP 5035 Dakar, Sénégal.
+              Avenue Cheikh Anta Diop, BP 5035 Dakar, Sénégal.
             </p>
           </div>
           <div>
@@ -141,7 +144,7 @@ if ($initialesPatient === '') { $initialesPatient = 'P'; }
             <h1>Connexion</h1>
             <p>Accédez à votre espace CHU Novacare</p>
           </div>
-          <div class="portail-alert portail-alert-danger" id="modal-erreur-connexion" style="display:none;">Identifiant ou mot de passe incorrect.</div>
+          <div class="portail-alert portail-alert-danger" id="modal-erreur-connexion" style="<?= $messageErreurConnexion !== '' ? '' : 'display:none;' ?>"><?= e($messageErreurConnexion !== '' ? $messageErreurConnexion : 'Identifiant ou mot de passe incorrect.') ?></div>
           <form method="post" action="<?= e(url('/connexion/google')) ?>" class="m-0">
             <?= csrf_field() ?>
             <button type="submit" class="portail-google">
@@ -323,6 +326,8 @@ if ($initialesPatient === '') { $initialesPatient = 'P'; }
         ouvrir('connexion');
       } else if (params.get('auth') === 'inscription') {
         ouvrir('inscription');
+      } else if (params.get('auth') === 'connexion') {
+        ouvrir('connexion');
       }
     }
   })();

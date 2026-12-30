@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+!.env.example
+vendor/
+storage/
+database/legacy/
+database/postgresql/sges_postgresql.sql
+config/google.php
+*.pem
+*.key
+*.crt
+*.log

@@ -24,15 +24,25 @@ final class HomeController extends Controller
 {
     public function index(): void
     {
-        // / est desormais contextuel (portail patient) : le personnel voit son tableau de bord ; le
-        // visiteur non connecte ET le patient connecte voient la page d'accueil publique CHU Novacare (le
-        // patient y retrouve le hero et le site, avec son menu profil ; son espace est un lien a part).
-        if (empty($_SESSION['utilisateur_id'])) {
+        // Le parametre portal force l'accueil public meme lorsqu'un membre du personnel est connecte.
+        // Sans ce parametre, le visiteur et le patient voient l'accueil; le personnel son dashboard.
+        if (($_GET['portal'] ?? '') === '1' || empty($_SESSION['utilisateur_id'])) {
             (new AccueilController())->index();
 
             return;
         }
 
+        $this->afficherDashboardPersonnel();
+    }
+
+    public function dashboard(): void
+    {
+        $this->requireAuth();
+        $this->afficherDashboardPersonnel();
+    }
+
+    private function afficherDashboardPersonnel(): void
+    {
         // Le personnel SAMU va directement a sa vue temps reel des urgences (pas de dashboard clinique).
         if (($_SESSION['role'] ?? '') === 'samu') {
             $this->redirect('/samu');

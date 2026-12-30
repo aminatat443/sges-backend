@@ -48,7 +48,15 @@ final class PreAlerteUrgence
         $stmt = Database::getConnection()->prepare(
             "SELECT * FROM pre_alertes_urgence
              WHERE etablissement_id = :etablissement_id AND statut = 'en_route' AND deleted_at IS NULL
-             ORDER BY FIELD(niveau_triage, 'reanimation', 'tres_urgent', 'urgent', 'moins_urgent', 'non_urgent'), created_at"
+             ORDER BY CASE niveau_triage
+                          WHEN 'reanimation' THEN 1
+                          WHEN 'tres_urgent' THEN 2
+                          WHEN 'urgent' THEN 3
+                          WHEN 'moins_urgent' THEN 4
+                          WHEN 'non_urgent' THEN 5
+                          ELSE 0
+                      END,
+                      created_at"
         );
         $stmt->execute(['etablissement_id' => $etablissementId]);
 

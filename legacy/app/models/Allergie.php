@@ -17,9 +17,9 @@ final class Allergie
     {
         $stmt = Database::getConnection()->prepare(
             'SELECT * FROM allergies WHERE patient_id = :patient_id AND deleted_at IS NULL
-             ORDER BY niveau_gravite = "critique" DESC, created_at DESC'
+             ORDER BY niveau_gravite = :gravite_critique DESC, created_at DESC'
         );
-        $stmt->execute(['patient_id' => $patientId]);
+        $stmt->execute(['patient_id' => $patientId, 'gravite_critique' => 'critique']);
 
         return $stmt->fetchAll();
     }

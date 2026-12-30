@@ -47,6 +47,7 @@ use App\Controllers\Vue360Controller;
 
 /** @var App\Services\Router $router */
 $router->get('/', [HomeController::class, 'index']);
+$router->get('/dashboard', [HomeController::class, 'dashboard']);
 $router->get('/synthese', [HomeController::class, 'synthese']);
 
 // Page publique de detail d'un service.

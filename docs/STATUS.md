@@ -1,6 +1,6 @@
 # Statut SGES
 
-Derniere mise a jour: 2026-12-27
+Derniere mise a jour: 2026-12-29
 
 ## Etat
 
@@ -12,6 +12,65 @@ Derniere mise a jour: 2026-12-27
 - Base MySQL originale: conservee jusqu'a validation complete.
 - Base PostgreSQL locale `sges` migree depuis la base MySQL active `sgess`; la source est conservee.
 - Les dossiers `frontend/` et `backend/` sont crees; le MVC historique reste a migrer.
+
+## Identite visuelle - nouveau logo (2026-12-29)
+
+- Le nouveau logo CHU Novacare fourni par l'utilisateur remplace les anciennes variantes dans les interfaces publiques et de connexion, les barres laterales, les favicons, les recus et les documents PDF.
+- Les icones PWA / application utilisent le symbole du nouveau logo; le cache du service worker est versionne en `v5` pour forcer le renouvellement des assets.
+- Les copies PNG/SVG conservees dans les chemins frontend historiques et actifs sont synchronisees.
+- Verification: fichiers image valides et dimensions controlees, copie byte-identique entre chemins, manifestes PWA JSON valides, service worker et pages HTTP servent les nouveaux logos.
+
+## Correction profil patient (2026-12-29)
+
+- `/frontend/espace/profil` ne renvoie plus une erreur 500 si les donnees chiffrees d'allergies sont illisibles; l'incident est journalise sans valeur medicale.
+- L'interface signale explicitement que les allergies sont indisponibles, sans afficher « Aucune connue », et demande un choix Annuler / Corriger / Continuer avant d'ouvrir le reste du profil.
+- Aucune route, migration ou modification de donnees ajoutee; informations patient et cartes conservees.
+- Verification: profil avec session patient de test et donnees chiffrees illisibles HTTP 200, alerte et confirmation presentes, libelle trompeur absent; lint PHP et `git diff --check`.
+- Investigation de recuperation en lecture seule: les 58 enregistrements de la source MySQL conservee sont egalement chiffres; aucun de ses 116 champs non vides n'est dechiffre par la cle chargee. Aucun ancien secret n'est present dans les fichiers du projet.
+- Incident restant: retrouver/restaurer la cle `APP_ENCRYPTION_KEY` d'origine depuis la sauvegarde serveur est necessaire pour relire ces valeurs; ne pas generer une nouvelle cle pour remplacer l'ancienne. Aucune donnee n'a ete modifiee.
+
+## Correctifs portail (2026-12-29)
+
+- `/frontend/` redirige sans ecran intermediaire visible; le bouton « Ouvrir le site » est retire. Une erreur reste affichee si l'URL configuree est invalide ou absente.
+- `?portal=1` force l'accueil public meme avec une session personnel, sans boucle vers le dashboard.
+- Les etats des jetons de rafraichissement utilisent `0/1`, conformes au type PostgreSQL `SMALLINT`, pour la deconnexion, la revocation et le renouvellement.
+- Le dossier `backend/storage/logs` est accessible en ecriture au groupe `www-data`; les exceptions applicatives sont maintenant journalisees.
+- Verification: POST deconnexion avec session de test HTTP 302; requetes de jetons et audit executees puis annulees dans une transaction PostgreSQL; accueil `portal=1` avec session personnel HTTP 200; routes publiques, lint PHP/JS et `git diff --check`.
+- Le rendu du profil avec une session patient reelle n'a pas ete rejoue; les requetes de profil precedemment corrigees sont conservees.
+
+## Correction - connexion du personnel et dashboard urgentiste (2026-12-29)
+
+- Le tableau de bord personnel est maintenant accessible par `/frontend/dashboard`; la racine `/frontend/` reste l'accueil public. Apres authentification, le personnel est redirige vers ce tableau de bord; le role `samu` conserve sa redirection vers sa situation des urgences.
+- Les liens Dashboard, logo et fil d'Ariane du layout interne pointent vers le tableau de bord.
+- Une tentative de connexion dont le jeton CSRF est invalide reste bloquee, mais revient a la modale avec un message de session expiree au lieu de la page generique « Acces refuse ».
+- Fichiers modifies: `legacy/app/controllers/AuthController.php`, `legacy/app/controllers/HomeController.php`, `legacy/routes/web.php`, `legacy/app/views/layouts/main.php`, `docs/UI_UX_SPECIFICATIONS.md`, `docs/SECURITY.md` et ce statut.
+- Fonctionnalites conservees: accueil public, separation des sessions patient/personnel, validation CSRF, autorisations RBAC et tableau de bord urgentiste; route ajoutee: `GET /dashboard`; migration de base: aucune.
+- Verification: lint PHP des quatre fichiers modifies, test `AuthorizationServiceTest.php`, `git diff --check`, POST avec CSRF invalide ramene vers la modale avec message, POST avec CSRF valide suit le flux de validation, `/dashboard` non authentifie redirige vers la connexion.
+- Le 500 sur `/dashboard` venait de `FIELD()`, fonction MySQL encore utilisee par le tri de la salle d'attente et de la file des urgences; ces deux tris utilisent maintenant `CASE`, compatible PostgreSQL, sans changer l'ordre des priorites.
+- Fichiers de requetes modifies: `legacy/app/models/RendezVous.php` et `legacy/app/models/PassageUrgence.php`; aucune route ni migration ajoutee.
+- Verification complementaire: lint des deux modeles, requetes de salle d'attente et de file active executees sur PostgreSQL sans afficher de donnees patient, tableau de bord et cockpit des urgences rendus avec une session urgentiste synthetique.
+- Incident restant: le parcours avec le vrai compte urgentiste n'a pas ete rejoue. La cle `APP_ENCRYPTION_KEY` actuellement configuree ne dechiffre pas les anciennes allergies; retrouver la cle historique dans une sauvegarde reste necessaire. Ne pas la remplacer par une nouvelle cle et ne pas la partager dans le chat.
+- Prochaine phase: tester `/frontend/dashboard` avec le compte urgentiste; restaurer localement la cle historique depuis une sauvegarde securisee.
+
+## Correction - texte coupe dans le tableau des urgences (2026-12-29)
+
+- Le tableau de la file des urgences avait sept colonnes compressees dans la largeur disponible, coupant les noms et les libelles caractere par caractere.
+- Une largeur minimale et des largeurs de colonnes lisibles sont appliquees au tableau sur grand ecran; le conteneur garde son defilement horizontal interne. Sous 992 px, le tableau garde sa presentation en cartes et annule la largeur minimale.
+- Fichiers modifies: `frontend/public/assets/css/app.css`, `backend/docs/UI_UX_SPECIFICATIONS.md` et ce statut.
+- Fonctionnalites conservees: recherche, filtre de statut, tri, actions d'urgence et presentation responsive; routes et migrations ajoutees: aucune.
+- Verification: Chrome headless avec donnees fictives a 1366 px confirme la largeur de colonne, le defilement du tableau seul et l'absence de defilement horizontal de page; a 390 px confirme le rendu en cartes sans debordement; lint PHP et `git diff --check`.
+- Incident restant: aucun connu.
+- Prochaine phase: recharger `/frontend/dashboard` avec un rafraichissement complet.
+
+## Correction - erreurs PostgreSQL sur plusieurs pages (2026-12-29)
+
+- L'ecran « Operations effectuees » renvoyait une erreur car son filtre de mois comparait un `TIMESTAMPTZ` avec du texte concatene; la periode utilise maintenant `date_trunc` et des bornes temporelles.
+- Audit des requetes applicatives: fonctions MySQL restantes corrigees dans les listes d'examens et pre-alertes (`FIELD`), ainsi que dans le check-in rendez-vous (`IF`). Aucun autre motif MySQL recherche n'est reste sous les dossiers de code applicatif.
+- Fichiers modifies: `legacy/app/models/PlanningOperatoire.php`, `legacy/app/models/Examen.php`, `legacy/app/models/PreAlerteUrgence.php`, `legacy/app/models/RendezVous.php` et ce statut.
+- Fonctionnalites conservees: ordre des priorites, filtre mensuel, resultats et actions existants; routes et migrations ajoutees: aucune.
+- Verification: requetes PostgreSQL operations, pre-alertes et examens executees; requete de check-in executee dans une transaction annulee; vues bloc (planning et operations effectuees) rendues avec role de test autorise; toutes les recherches de fonctions MySQL ciblees sont sans resultat; lint syntaxique des 305 fichiers PHP applicatifs, test d'autorisation et connexion PostgreSQL.
+- Incident restant: aucune erreur PostgreSQL recente reproduite sur ces parcours; la revue automatique n'equivaut pas a un parcours manuel authentifie de chaque ecran.
+- Prochaine phase: recharger les pages du bloc et continuer la validation fonctionnelle par module.
 
 ## Contraintes en cours
 
@@ -134,3 +193,101 @@ Derniere mise a jour: 2026-12-27
 - Chemins de bootstrap, config, migrations, logs, dependances et tache planifiee adaptes au nouvel emplacement. `SGES_ROOT` reste la racine commune pour les references historiques frontend/backend.
 - Verification: racine avec exactement deux dossiers, Composer valide et autoload optimise, syntaxe PHP, test RBAC, connexion PostgreSQL, CSRF HTTP 200, profil HTTP 401, module non migre HTTP 404, assets statiques HTTP 200 et accueil MVC HTTP 200.
 - Aucun depot distant ni deploiement n'a ete cree.
+
+## Correction - connexion frontend locale (2026-12-27)
+
+- URL de l'API locale detectee automatiquement lorsque le frontend est servi sous `/frontend/`; l'URL de production reste configurable par `SGES_API_URL`.
+- Regle Apache ajoutee sous `backend/public/` pour router les chemins API vers le front controller.
+- Verification Apache locale: frontend HTTP 200 et amorcage CSRF HTTP 200 via `/sgess/backend/public/api/v1/auth/csrf`; detection JS de l'URL verifiee pour `/sges/frontend/`.
+
+## Cloture - accueil public frontend (2026-12-27)
+
+- `frontend/index.html` devient l'accueil statique CHU Novacare; la connexion du personnel reste disponible dans `frontend/connexion.html`.
+- Ajout des sections services, parcours patient, acces/horaires/urgences et liens vers inscription, rendez-vous et ticket de consultation. Les statistiques non verifiees de l'ancien accueil ne sont pas reprises.
+- URL du portail patient configurable par `SGES_PATIENT_PORTAL_URL`, avec detection locale; le front controller historique accepte aussi son chemin direct sous `frontend/public`.
+- Fonctionnalites conservees: API frontend et portail MVC historique. Routes metier et migrations: aucune ajoutee.
+- Verification: syntaxes PHP/JavaScript valides; accueil, connexion, inscription, CSS/JS et amorcage CSRF HTTP 200; route patient protegee redirige vers la connexion (HTTP 302); destinations locales et surcharge de production verifiees.
+- Incident restant: le portail historique est distinct du site statique; `SGES_PATIENT_PORTAL_URL` doit pointer vers son hote en production. Les paiements et Google restent soumis aux integrations configurees cote portail.
+- Prochaine phase: configurer les URLs de production puis deployer les deux sites selon leurs hebergements respectifs.
+
+## Cloture - conteneur Docker backend (2026-12-27)
+
+- Ajout de `backend/Dockerfile` pour PHP 8.2/Apache, avec PDO PostgreSQL, GD, mbstring, OPcache et `backend/public/` comme racine web.
+- Ajout de `.dockerignore` pour exclure les secrets, dependances locales, stockage et dumps; README complete avec les commandes de build/lancement et la configuration runtime.
+- Fonctionnalites conservees: API REST et ses routes; migrations et routes ajoutees: aucune, aucune migration automatique au demarrage.
+- Verification: Composer valide et exigences PHP sans-dev satisfaites; moteur Docker/Podman absent, image non construite localement.
+- Incident restant: build et test HTTP du conteneur a effectuer sur un hote equipe de Docker; l'adresse PostgreSQL doit etre accessible depuis le conteneur.
+- Prochaine phase: construire l'image, la tester avec les variables de production puis la deployer.
+
+## Correction - entree frontend publique (2026-12-27)
+
+- `frontend/public/` redirige maintenant vers l'accueil statique `frontend/`, meme si une session personnel est active.
+- Les routes historiques explicites de connexion et d'inscription restent accessibles; aucune route metier ni migration ajoutee.
+- Verification: front controller PHP valide; URL publique HTTP 302 vers l'accueil, destination HTTP 200; connexion/inscription HTTP 200.
+- Incident restant: le dashboard urgentiste historique n'a pas ete diagnostique ni corrige; son URL racine est remplacee par l'accueil public.
+- Prochaine phase: utiliser `frontend/` comme page d'accueil et ouvrir les parcours patients via ses liens.
+
+## Correction - listes de traitements PostgreSQL (2026-12-27)
+
+- Remplacement de `FIELD()` (fonction MySQL absente de PostgreSQL) par des expressions `CASE` pour l'ordre des traitements et de leurs actes.
+- RBAC, filtres, ordre metier et parcours existants conserves; routes et migrations ajoutees: aucune.
+- Verification: syntaxe PHP valide; les deux requetes de liste s'executent sur PostgreSQL pour un perimetre de test vide.
+- Incident restant: le rendu depuis la session urgentiste du navigateur n'a pas pu etre rejoue ici.
+- Prochaine phase: recharger `/traitements` avec le compte concerne; si l'erreur subsiste, examiner la trace applicative sans exposer de donnees patient.
+
+## Correction - deconnexion (2026-12-27)
+
+- La deconnexion MVC detruit maintenant la session PHP et expire le cookie de session ainsi que les cookies JWT/CSRF du frontend API; la verification CSRF et la revocation des jetons restent actives.
+- Verification: syntaxe PHP valide; POST de deconnexion avec CSRF valide redirige et expire `PHPSESSID`, `sges_access`, `sges_refresh` et `sges_csrf`.
+- Routes et migrations ajoutees: aucune.
+- Incident restant: le POST n'a pas ete rejoue depuis la session authentifiee du navigateur.
+- Prochaine phase: verifier la deconnexion depuis le menu du compte.
+
+## Correction - restauration de l'accueil d'origine (2026-12-27)
+
+- La page d'accueil statique de substitution est retiree. `/frontend/` redirige vers l'accueil public PHP original (`AccueilController`, layout public), avec son diaporama d'images, ses services et sa modale patient/personnel.
+- `frontend/public/.htaccess` selectionne le front controller PHP; le parametre `portal=1` permet de rendre l'accueil d'origine sans boucle vers le point d'entree statique. Le hash de connexion et les erreurs sont transmis pour ouvrir la modale existante.
+- Le formulaire PHP reste sur son origine et garde le CSRF de session; les vues temporaires d'integration en iframe ont ete retirees. Aucun endpoint API ni migration ajoute.
+- Documentation UI, securite, backend et frontend actualisee.
+- Verification: syntaxes PHP/JS; entree frontend et accueil PHP HTTP 200; presence de la modale et du hero original; les cinq images du diaporama HTTP 200; racine publique sans parametre redirige vers `/frontend/`; route de connexion revient a l'entree avec `#connexion`.
+- Incident restant: l'accueil visuel d'origine depend du portail MVC et de ses assets PHP. `SGES_PATIENT_PORTAL_URL` doit pointer vers ce portail sur le serveur backend; une connexion valide n'a pas ete rejouee.
+- Prochaine phase: tester le parcours utilisateur sur les deux origines de deploiement, puis migrer l'accueil en statique seulement si l'independance totale du frontend est requise.
+
+## Correction - fil de discussion de l'assistant coupe (2026-12-27)
+
+- Le selecteur CSS `.assistant` correspondait a la fois au widget et aux messages de l'assistant, positionnant chaque reponse en fixe et la faisant passer sous la saisie. Le widget est maintenant cible par son id `#assistant`.
+- La fenetre utilise une colonne flex: en-tete et saisie restent dans le flux, tandis que le fil occupe l'espace restant et defile sans chevauchement.
+- Fichiers modifies: copies de `portail.css` (source et assets servis), `assistant-widget.php`, `UI_UX_SPECIFICATIONS.md` et ce statut.
+- Fonctionnalites conservees: ouverture via le hub, suggestions, envoi des questions, defilement du fil; aucune route ni migration ajoutee.
+- Verification: page ouverte dans Chrome headless aux tailles desktop 1366x685 et mobile 390x660/430; messages sans position fixe, champ de saisie dans la fenetre et aucune superposition; lint PHP et `git diff --check` valides.
+- Incident restant: aucun sur l'instance locale; le deploiement n'a pas ete effectue.
+- Prochaine phase: recharger l'accueil avec un rafraichissement complet pour invalider l'ancienne feuille CSS en cache.
+
+## Correction - adresse du portail public (2026-12-27)
+
+- Mention « Fann Résidence » retiree de l'adresse affichee dans la section Accès & horaires et le pied de page; rue, boite postale, Dakar et Sénégal conserves.
+- Fichiers modifies: vues `accueil/index.php`, `layouts/public.php` et ce statut.
+- Fonctionnalites conservees; routes et migrations ajoutees: aucune.
+- Verification: lint PHP des deux vues; rendu local confirme la nouvelle adresse et ne contient plus l'ancienne mention; `git diff --check` valide.
+- Incident restant: aucun.
+- Prochaine phase: aucune action requise.
+
+## Correction - erreur a l'ouverture du paiement rendez-vous (2026-12-27)
+
+- Cause: la requete PostgreSQL du modele `RessourcePlanifiable` comparait `r.type` a `"professionnel"`; PostgreSQL interprete ces doubles guillemets comme un identifiant de colonne et renvoyait une exception au chargement de la page de paiement.
+- Correction: `find()` et `listerPourEtablissement()` utilisent maintenant un parametre PDO `:type` pour la valeur `professionnel`.
+- Fichier modifie: `legacy/app/models/RessourcePlanifiable.php`; parcours de paiement conserve; routes, schema et migrations: inchanges.
+- Verification: lint PHP; requetes PostgreSQL de recherche de ressource et de liste par etablissement executees avec succes; `git diff --check` valide.
+- Incident restant: le parcours complet n'a pas ete rejoue depuis une session patient authentifiee.
+- Prochaine phase: recharger `/espace/rendez-vous/60/paiement` et poursuivre le paiement.
+
+## Correction - profil patient et URL frontend publique (2026-12-27)
+
+- Cause du 500 sur le profil: `Allergie::listerPourPatient()` utilisait `"critique"` comme identifiant PostgreSQL; le tri utilise maintenant un parametre PDO.
+- Les URL visibles et liens internes du portail utilisent maintenant `/frontend/...`; le `.htaccess` racine route les pages MVC et les assets PHP, et les anciens chemins `/frontend/public/...` redirigent vers l'URL propre.
+- Detection locale du portail, fallback `FRONTEND_URL` et documentation frontend/backend/UI actualises.
+- Fichiers modifies: modele `Allergie`, `frontend/.htaccess`, `assets-config.js`, `public/index.php`, `AuthController`, README frontend/backend, specification UI/UX et ce statut.
+- Fonctionnalites conservees; routes d'application, schema et migrations: inchanges.
+- Verification: lint PHP; requete allergies avec perimetre vide; detection et redirection JavaScript; portail, assets, route profil sans session, connexion et redirections des anciennes URL verifies via HTTP; `git diff --check` valide.
+- Incident restant: le profil n'a pas ete rejoue dans la session patient authentifiee; aucune modification n'a ete deployee sur un serveur distant.
+- Prochaine phase: recharger `/frontend/espace/profil`; `FRONTEND_URL` en production doit viser l'entree publique `/frontend` (pas `/frontend/public`).

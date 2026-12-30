@@ -295,7 +295,14 @@ final class Examen
              LEFT JOIN services s ON s.id = e.service_id
              WHERE e.service_id IN (" . implode(', ', $marqueurs) . ") AND e.deleted_at IS NULL
                AND e.statut <> 'annule'" . $condStatut . "
-             ORDER BY e.priorite = 'urgente' DESC, FIELD(e.statut,'planifie','en_cours','resultat_disponible'), COALESCE(e.date_planifiee, e.date_prescription) ASC"
+             ORDER BY CASE WHEN e.priorite = 'urgente' THEN 0 ELSE 1 END,
+                      CASE e.statut
+                          WHEN 'planifie' THEN 1
+                          WHEN 'en_cours' THEN 2
+                          WHEN 'resultat_disponible' THEN 3
+                          ELSE 0
+                      END,
+                      COALESCE(e.date_planifiee, e.date_prescription) ASC"
         );
         $stmt->execute($params);
 

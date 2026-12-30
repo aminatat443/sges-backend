@@ -376,7 +376,13 @@ final class RendezVous
              INNER JOIN patients p ON p.id = r.patient_id
              INNER JOIN ressources_planifiables rp ON rp.id = r.professionnel_ressource_id
              WHERE r.etablissement_id = :etablissement_id AND r.statut = 'arrive' AND r.deleted_at IS NULL" . $filtrePro . "
-             ORDER BY FIELD(r.priorite_salle_attente, 'tres_urgente', 'urgente', 'normale'), r.heure_arrivee ASC"
+             ORDER BY CASE r.priorite_salle_attente
+                          WHEN 'tres_urgente' THEN 1
+                          WHEN 'urgente' THEN 2
+                          WHEN 'normale' THEN 3
+                          ELSE 0
+                      END,
+                      r.heure_arrivee ASC"
         );
         $params = ['etablissement_id' => $etablissementId];
         if ($professionnelRessourceId !== null) {
@@ -396,7 +402,10 @@ final class RendezVous
     {
         $stmt = Database::getConnection()->prepare(
             "UPDATE rendez_vous SET statut = 'arrive', heure_arrivee = CURRENT_TIMESTAMP,
-                priorite_salle_attente = IF(type_rendez_vous = 'urgence', 'tres_urgente', 'normale')
+                priorite_salle_attente = CASE
+                    WHEN type_rendez_vous = 'urgence' THEN 'tres_urgente'
+                    ELSE 'normale'
+                END
              WHERE id = :id AND deleted_at IS NULL"
         );
         $stmt->execute(['id' => $id]);

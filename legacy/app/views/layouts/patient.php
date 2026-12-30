@@ -31,6 +31,7 @@ $compteurNotif = (int) ($notifNonLues ?? 0);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($titre ?? 'Mon espace - CHU Novacare') ?></title>
+  <link rel="icon" href="<?= e(asset('images/icon-192.png')) ?>" type="image/png" sizes="192x192">
   <script>(function () { try { if (localStorage.getItem('sges-theme') === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); } } catch (e) {} })();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

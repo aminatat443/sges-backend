@@ -124,7 +124,7 @@ $attrRdv = $estPatient ? '' : 'data-ouvrir-connexion';
         <h2 style="margin-top:8px;">Accès & horaires</h2>
       </div>
       <div class="portail-carte">
-        <p style="margin-bottom:10px;"><strong><?= sges_icone('batiment', 15) ?> Adresse</strong><br>Avenue Cheikh Anta Diop, Fann Résidence, BP 5035 Dakar, Sénégal</p>
+        <p style="margin-bottom:10px;"><strong><?= sges_icone('batiment', 15) ?> Adresse</strong><br>Avenue Cheikh Anta Diop, BP 5035 Dakar, Sénégal</p>
         <p style="margin-bottom:10px;"><strong><?= sges_icone('horloge', 15) ?> Consultations</strong><br>Du lundi au vendredi, 8h – 13h (selon les services)</p>
         <p style="margin-bottom:10px;"><strong><?= sges_icone('alerte', 15) ?> Urgences</strong><br>24h/24 et 7j/7 · SAMU national : 1515</p>
         <p style="margin:0;"><strong><?= sges_icone('cloche', 15) ?> Standard</strong><br>+221 33 869 18 18</p>

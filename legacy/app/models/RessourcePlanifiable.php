@@ -13,12 +13,12 @@ final class RessourcePlanifiable
         $stmt = Database::getConnection()->prepare(
             'SELECT r.*, u.nom AS professionnel_nom, u.prenom AS professionnel_prenom, ro.nom AS professionnel_role
              FROM ressources_planifiables r
-             LEFT JOIN utilisateurs u ON u.id = r.reference_id AND r.type = "professionnel"
+             LEFT JOIN utilisateurs u ON u.id = r.reference_id AND r.type = :type
              LEFT JOIN roles ro ON ro.id = u.role_id
              WHERE r.etablissement_id = :etablissement_id AND r.deleted_at IS NULL
              ORDER BY r.type, r.nom'
         );
-        $stmt->execute(['etablissement_id' => $etablissementId]);
+        $stmt->execute(['etablissement_id' => $etablissementId, 'type' => 'professionnel']);
 
         return $stmt->fetchAll();
     }
@@ -28,11 +28,11 @@ final class RessourcePlanifiable
         $stmt = Database::getConnection()->prepare(
             'SELECT r.*, u.nom AS professionnel_nom, u.prenom AS professionnel_prenom, ro.nom AS professionnel_role
              FROM ressources_planifiables r
-             LEFT JOIN utilisateurs u ON u.id = r.reference_id AND r.type = "professionnel"
+             LEFT JOIN utilisateurs u ON u.id = r.reference_id AND r.type = :type
              LEFT JOIN roles ro ON ro.id = u.role_id
              WHERE r.id = :id AND r.deleted_at IS NULL'
         );
-        $stmt->execute(['id' => $id]);
+        $stmt->execute(['id' => $id, 'type' => 'professionnel']);
         $resultat = $stmt->fetch();
 
         return $resultat === false ? null : $resultat;

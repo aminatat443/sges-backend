@@ -40,19 +40,10 @@ $suggestionsInitiales = \App\Services\AssistantService::suggestionsParDefaut();
   var corps = document.getElementById('assistant-corps');
   var form = document.getElementById('assistant-form');
   var input = document.getElementById('assistant-input');
-  var tete = racine.querySelector('.assistant-tete');
-  var saisie = racine.querySelector('.assistant-saisie');
   var initialise = false;
   var suggestionsCourantes = null;
 
   var suggestionsInitiales = <?= json_encode(array_values($suggestionsInitiales), JSON_UNESCAPED_UNICODE) ?>;
-
-  // En-tete et saisie sont clouees en absolu ; on cale la zone messages entre les deux d'apres
-  // leurs hauteurs reelles. Garantit que la saisie n'est jamais recouverte, quel que soit le contenu.
-  function ajusterCorps() {
-    if (tete) { corps.style.top = tete.offsetHeight + 'px'; }
-    if (saisie) { corps.style.bottom = saisie.offsetHeight + 'px'; }
-  }
 
   function basculer(ouvrir) {
     racine.classList.toggle('ouvert', ouvrir);
@@ -64,12 +55,9 @@ $suggestionsInitiales = \App\Services\AssistantService::suggestionsParDefaut();
         ajouterMessage('assistant', "Bonjour ! Je suis l'assistant du CHU Novacare. Posez votre question, ou choisissez un sujet ci-dessous.", []);
         afficherSuggestions(suggestionsInitiales);
       }
-      requestAnimationFrame(ajusterCorps);
       setTimeout(function () { input.focus(); }, 120);
     }
   }
-
-  window.addEventListener('resize', ajusterCorps);
 
   function defiler() { corps.scrollTop = corps.scrollHeight; }
 

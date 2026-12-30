@@ -36,9 +36,9 @@ final class AccueilController extends Controller
 
     public function index(): void
     {
-        // Le personnel connecte est renvoye vers son back-office ; le visiteur et le PATIENT connecte
-        // voient l'accueil public (le patient y garde acces au site, son espace etant un lien a part).
-        if (!empty($_SESSION['utilisateur_id'])) {
+        // Le personnel connecte est renvoye vers son back-office, sauf demande explicite portal=1.
+        // Le visiteur et le patient connecte voient l'accueil public.
+        if (!empty($_SESSION['utilisateur_id']) && ($_GET['portal'] ?? '') !== '1') {
             $this->redirect('/');
         }
 

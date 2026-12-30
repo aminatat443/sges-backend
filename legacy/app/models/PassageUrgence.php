@@ -46,9 +46,20 @@ final class PassageUrgence
              WHERE pu.etablissement_id = :etablissement_id
                AND pu.statut IN ('en_attente_triage', 'en_attente', 'en_cours')
                AND pu.deleted_at IS NULL
-             ORDER BY FIELD(pu.statut, 'en_attente_triage', 'en_attente', 'en_cours'),
-                      FIELD(COALESCE(pu.niveau_triage, 'reanimation'),
-                            'reanimation', 'tres_urgent', 'urgent', 'moins_urgent', 'non_urgent'),
+             ORDER BY CASE pu.statut
+                          WHEN 'en_attente_triage' THEN 1
+                          WHEN 'en_attente' THEN 2
+                          WHEN 'en_cours' THEN 3
+                          ELSE 0
+                      END,
+                      CASE COALESCE(pu.niveau_triage, 'reanimation')
+                          WHEN 'reanimation' THEN 1
+                          WHEN 'tres_urgent' THEN 2
+                          WHEN 'urgent' THEN 3
+                          WHEN 'moins_urgent' THEN 4
+                          WHEN 'non_urgent' THEN 5
+                          ELSE 0
+                      END,
                       pu.heure_arrivee ASC"
         );
         $stmt->execute(['etablissement_id' => $etablissementId]);

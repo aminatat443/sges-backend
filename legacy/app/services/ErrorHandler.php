@@ -44,6 +44,16 @@ final class ErrorHandler
         self::respond($exception);
     }
 
+    public static function logHandledException(Throwable $exception): void
+    {
+        self::log(sprintf(
+            'Handled %s in %s:%d',
+            $exception::class,
+            $exception->getFile(),
+            $exception->getLine()
+        ));
+    }
+
     public static function handleShutdown(): void
     {
         $error = error_get_last();

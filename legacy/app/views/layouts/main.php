@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($titre ?? 'CHU Novacare') ?></title>
+  <link rel="icon" href="<?= e(asset('images/icon-192.png')) ?>" type="image/png" sizes="192x192">
   <script>
     // Applique le theme memorise avant le premier rendu (aucun flash de theme).
     (function () {
@@ -93,7 +94,7 @@
     // [libelle, chemin, cle icone, visible, (chemins actifs additionnels)] - filtre par RBAC +
     // regles de visibilite par role. Le controleur reste le garde reel des acces.
     $navPrincipale = [
-        ['Dashboard', '/', 'dashboard', true],
+        ['Dashboard', '/dashboard', 'dashboard', true],
         // 2e dashboard du chirurgien : indicateurs/cartes deplaces hors de l'accueil (banniere + planning).
         ['Activite', '/synthese', 'activite', $estChirurgienRole],
         // Patients : masque pour le caissier (guichetier comptable) - il encaisse d'apres le resume
@@ -192,7 +193,7 @@
     }
 
     // Fil d'ariane (charte §3) : Accueil > Section > Page courante.
-    $filAriane = [['Accueil', url('/')]];
+    $filAriane = [['Accueil', url('/dashboard')]];
     if ($cheminNav !== '/') {
         $sectionCourante = null;
         foreach (array_merge($navPrincipale, $navAdministration) as [$libelleFil, $cheminFil]) {
@@ -214,7 +215,7 @@
     ?>
     <div class="sges-shell" id="sges-shell">
       <aside class="sges-sidebar">
-        <a href="<?= e(url('/')) ?>" class="sges-sidebar-brand">
+        <a href="<?= e(url('/dashboard')) ?>" class="sges-sidebar-brand">
           <?php if ($fichierLogo !== null): ?>
             <img src="<?= e(asset('images/' . $fichierLogo)) ?>" alt="Logo CHU Novacare" class="sges-sidebar-logo-img">
           <?php else: ?>

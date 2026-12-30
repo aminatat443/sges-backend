@@ -294,8 +294,8 @@ final class PlanningOperatoire
              INNER JOIN patients p ON p.id = o.patient_id
              LEFT JOIN utilisateurs c ON c.id = o.chirurgien_id
              WHERE o.etablissement_id = :e AND o.deleted_at IS NULL AND o.statut = 'termine'
-               AND o.date_prevue >= TO_CHAR(CURRENT_TIMESTAMP, 'YYYY-MM') || '-01'
-               AND o.date_prevue < TO_CHAR(CURRENT_TIMESTAMP + INTERVAL '1 month', 'YYYY-MM') || '-01'
+               AND o.date_prevue >= date_trunc('month', CURRENT_TIMESTAMP)
+               AND o.date_prevue < date_trunc('month', CURRENT_TIMESTAMP) + INTERVAL '1 month'
              ORDER BY o.date_prevue DESC"
         );
         $stmt->execute(['e' => $etablissementId]);

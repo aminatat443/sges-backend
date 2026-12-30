@@ -28,7 +28,7 @@
       <?= csrf_field() ?>
       <div class="portail-champ">
         <label for="email">Adresse e-mail</label>
-        <input type="text" id="email" name="email" autocomplete="username" required autofocus placeholder="vous@exemple.sn">
+        <input type="email" id="email" name="email" autocomplete="username" required autofocus placeholder="vous@exemple.sn">
       </div>
       <div class="portail-champ">
         <label for="mot_de_passe">Mot de passe</label>

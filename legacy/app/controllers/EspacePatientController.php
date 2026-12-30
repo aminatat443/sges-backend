@@ -17,6 +17,7 @@ use App\Models\Utilisateur;
 use App\Services\AllergieService;
 use App\Services\AuditService;
 use App\Services\CardService;
+use App\Services\ErrorHandler;
 use App\Services\PaiementService;
 use App\Services\PortailMailService;
 use App\Services\PortailRappelService;
@@ -24,6 +25,7 @@ use App\Services\PortailRdvService;
 use App\Services\QuotaConsultationService;
 use App\Services\RecuTicketPdfService;
 use App\Services\ResultatExamenPdfService;
+use RuntimeException;
 
 /**
  * Espace personnel du patient (portail public CHU Novacare, 18/07/2026). Realm patient : accessible aux
@@ -142,12 +144,10 @@ final class EspacePatientController extends Controller
     {
         $patient = $this->patientCourant();
         $id = (int) $patient['id'];
-        $this->rendre('profil', $patient, [
-            'cartePrincipale' => CardService::trouverPrincipale($id),
-            'allergies' => AllergieService::listerPourPatient($id),
+        $this->rendre('profil', $patient, array_merge($this->donneesOngletProfil($id), [
             'majOk' => ($_GET['maj'] ?? '') === 'ok',
             'erreurs' => [],
-        ]);
+        ]));
     }
 
     /** Le patient met a jour son telephone et sa date de naissance. */
@@ -176,13 +176,11 @@ final class EspacePatientController extends Controller
 
         if ($erreurs !== []) {
             $id = (int) $patient['id'];
-            $this->rendre('profil', $patient, [
-                'cartePrincipale' => CardService::trouverPrincipale($id),
-                'allergies' => AllergieService::listerPourPatient($id),
+            $this->rendre('profil', $patient, array_merge($this->donneesOngletProfil($id), [
                 'majOk' => false,
                 'erreurs' => $erreurs,
                 'donnees' => $_POST,
-            ]);
+            ]));
 
             return;
         }
@@ -953,6 +951,29 @@ final class EspacePatientController extends Controller
         }
 
         return $patient;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function donneesOngletProfil(int $patientId): array
+    {
+        $cartePrincipale = CardService::trouverPrincipale($patientId);
+
+        try {
+            $allergies = AllergieService::listerPourPatient($patientId);
+            $erreurDonneesMedicales = false;
+        } catch (RuntimeException $exception) {
+            ErrorHandler::logHandledException($exception);
+            $allergies = [];
+            $erreurDonneesMedicales = true;
+        }
+
+        return [
+            'cartePrincipale' => $cartePrincipale,
+            'allergies' => $allergies,
+            'erreurDonneesMedicales' => $erreurDonneesMedicales,
+        ];
     }
 
     /**

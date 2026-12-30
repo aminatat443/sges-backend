@@ -36,7 +36,7 @@ final class JetonRafraichissement
     {
         $stmt = Database::getConnection()->prepare(
             'SELECT * FROM jetons_rafraichissement
-             WHERE jeton_hache = :jeton_hache AND revoque = FALSE AND expire_a > CURRENT_TIMESTAMP'
+             WHERE jeton_hache = :jeton_hache AND revoque = 0 AND expire_a > CURRENT_TIMESTAMP'
         );
         $stmt->execute(['jeton_hache' => $jetonHache]);
         $result = $stmt->fetch();
@@ -47,7 +47,7 @@ final class JetonRafraichissement
     public static function revoke(int $id): void
     {
         $stmt = Database::getConnection()->prepare(
-            'UPDATE jetons_rafraichissement SET revoque = TRUE WHERE id = :id'
+            'UPDATE jetons_rafraichissement SET revoque = 1 WHERE id = :id'
         );
         $stmt->execute(['id' => $id]);
     }
@@ -55,7 +55,7 @@ final class JetonRafraichissement
     public static function revokeAllForUser(int $utilisateurId): void
     {
         $stmt = Database::getConnection()->prepare(
-            'UPDATE jetons_rafraichissement SET revoque = TRUE WHERE utilisateur_id = :utilisateur_id AND revoque = FALSE'
+            'UPDATE jetons_rafraichissement SET revoque = 1 WHERE utilisateur_id = :utilisateur_id AND revoque = 0'
         );
         $stmt->execute(['utilisateur_id' => $utilisateurId]);
     }

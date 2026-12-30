@@ -118,7 +118,7 @@ final class AuthController
                  JOIN utilisateurs u ON u.id = r.utilisateur_id
                  JOIN roles role ON role.id = u.role_id
                  WHERE r.jeton_hache = :hash
-                   AND r.revoque = FALSE
+                   AND r.revoque = 0
                    AND r.expire_a > CURRENT_TIMESTAMP
                    AND u.statut = \'actif\'
                    AND u.deleted_at IS NULL
@@ -145,8 +145,8 @@ final class AuthController
             $newRefreshToken = bin2hex(random_bytes(32));
             $update = $pdo->prepare(
                 'UPDATE jetons_rafraichissement
-                 SET revoque = TRUE
-                 WHERE id = :id AND revoque = FALSE'
+                 SET revoque = 1
+                 WHERE id = :id AND revoque = 0'
             );
             $update->execute(['id' => (int) $session['id']]);
             if ($update->rowCount() !== 1) {
@@ -186,7 +186,7 @@ final class AuthController
         $refreshToken = (string) ($_COOKIE['sges_refresh'] ?? '');
         if ($refreshToken !== '') {
             Database::getConnection()
-                ->prepare('UPDATE jetons_rafraichissement SET revoque = TRUE WHERE jeton_hache = :hash AND revoque = FALSE')
+                ->prepare('UPDATE jetons_rafraichissement SET revoque = 1 WHERE jeton_hache = :hash AND revoque = 0')
                 ->execute(['hash' => hash('sha256', $refreshToken)]);
         }
 

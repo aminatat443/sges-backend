@@ -51,7 +51,16 @@ final class Traitement
         $stmt = Database::getConnection()->prepare(
             self::SELECT_COMPLET . '
              WHERE ' . implode(' AND ', $conditions) . "
-             ORDER BY FIELD(t.statut, 'en_cours', 'a_renouveler', 'suspendu', 'en_attente', 'termine', 'arrete', 'expire'),
+             ORDER BY CASE t.statut
+                          WHEN 'en_cours' THEN 1
+                          WHEN 'a_renouveler' THEN 2
+                          WHEN 'suspendu' THEN 3
+                          WHEN 'en_attente' THEN 4
+                          WHEN 'termine' THEN 5
+                          WHEN 'arrete' THEN 6
+                          WHEN 'expire' THEN 7
+                          ELSE 8
+                      END,
                       t.date_debut DESC, t.id DESC"
         );
         $stmt->execute($params);

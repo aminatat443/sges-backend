@@ -32,7 +32,17 @@ final class ActeTraitement
                        AND ad.statut = 'administre') AS administrations_du_jour
              FROM actes_traitement a
              WHERE a.traitement_id = :traitement_id AND a.deleted_at IS NULL
-             ORDER BY FIELD(a.type, 'medicament', 'perfusion', 'injection', 'soin_infirmier', 'surveillance', 'examen', 'recommandation'), a.id ASC"
+             ORDER BY CASE a.type
+                          WHEN 'medicament' THEN 1
+                          WHEN 'perfusion' THEN 2
+                          WHEN 'injection' THEN 3
+                          WHEN 'soin_infirmier' THEN 4
+                          WHEN 'surveillance' THEN 5
+                          WHEN 'examen' THEN 6
+                          WHEN 'recommandation' THEN 7
+                          ELSE 8
+                      END,
+                      a.id ASC"
         );
         $stmt->execute(['traitement_id' => $traitementId]);
 

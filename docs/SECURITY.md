@@ -4,6 +4,8 @@
 
 - Personnel via utilisateurs; patients via comptes patients.
 - Access JWT et refresh token dans des cookies HttpOnly Secure SameSite.
+- Le formulaire de connexion du portail public historique reste sur l'origine PHP et conserve sa validation CSRF de session; le frontend redirige vers cet accueil plutot que de copier le formulaire.
+- Une validation CSRF de connexion echouee bloque la tentative et ramene vers la modale avec un message de session expiree.
 - Jeton CSRF synchronise par cookie et en-tete pour les requetes mutantes; `GET /api/v1/auth/csrf` le fournit a chaque onglet.
 - Origines CORS explicites; pour un deploiement cross-site, utiliser `SameSite=None` avec HTTPS (`Secure`).
 - JWT_SECRET, JWT_TTL, JWT_REFRESH_TTL et APP_ENCRYPTION_KEY uniquement depuis l'environnement.

@@ -135,8 +135,11 @@ $examensResultats = array_filter($examens ?? [], static fn (array $ex): bool => 
 <?php elseif ($onglet === 'profil'): ?>
   <?php
   $errP = static fn (string $c): string => isset(($erreurs ?? [])[$c]) ? '<div class="invalid-feedback d-block">' . e(($erreurs ?? [])[$c]) . '</div>' : '';
+  $erreurDonneesMedicales = !empty($erreurDonneesMedicales);
   $allergiesActives = array_filter($allergies ?? [], static fn (array $a): bool => ($a['statut'] ?? '') === 'actif');
-  $allergiesTexte = $allergiesActives !== [] ? implode(', ', array_map(static fn (array $a): string => (string) ($a['nom_allergene'] ?? ''), $allergiesActives)) : 'Aucune connue';
+  $allergiesTexte = $erreurDonneesMedicales
+      ? 'Information indisponible'
+      : ($allergiesActives !== [] ? implode(', ', array_map(static fn (array $a): string => (string) ($a['nom_allergene'] ?? ''), $allergiesActives)) : 'Aucune connue');
   $carte = $cartePrincipale ?? null;
   $jetonQr = (string) ($carte['qr_code'] ?? ($patient['numero_patient'] ?? ''));
   $ddnVal = (string) ((($donnees['date_naissance'] ?? '') !== '') ? $donnees['date_naissance'] : ($patient['date_naissance'] ?? ''));
@@ -146,6 +149,23 @@ $examensResultats = array_filter($examens ?? [], static fn (array $ex): bool => 
   ?>
   <?php if (!empty($majOk)): ?>
     <div class="sges-alert sges-alert-success d-flex gap-2 mb-4"><span class="flex-shrink-0"><?= sges_icone('coche', 18) ?></span><div>Vos informations ont été mises à jour.</div></div>
+  <?php endif; ?>
+
+  <?php if ($erreurDonneesMedicales): ?>
+    <div class="sges-alert sges-alert-warning d-flex gap-2 align-items-start mb-4" role="alert">
+      <span class="flex-shrink-0"><?= sges_icone('alerte', 20) ?></span>
+      <div>
+        <strong>Une information médicale ne peut pas être lue.</strong>
+        <p class="mb-3">Les données d'allergies sont indisponibles. Ne considérez pas cela comme « aucune allergie connue »; contactez le personnel médical avant tout soin.</p>
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="<?= e(url('/')) ?>" class="sges-btn sges-btn-secondary">Annuler</a>
+          <a href="<?= e(url('/') . '#contact') ?>" class="sges-btn sges-btn-secondary">Corriger</a>
+        </div>
+      </div>
+    </div>
+    <details class="mb-4">
+      <summary class="sges-btn sges-btn-primary">Continuer sans les données d'allergies</summary>
+      <div class="mt-4">
   <?php endif; ?>
 
   <div class="row g-4">
@@ -239,6 +259,10 @@ $examensResultats = array_filter($examens ?? [], static fn (array $ex): bool => 
       } catch (e) {}
     })();
   </script>
+  <?php if ($erreurDonneesMedicales): ?>
+      </div>
+    </details>
+  <?php endif; ?>
 
 <?php elseif ($onglet === 'rendez-vous'): ?>
   <?php if (($_GET['paye'] ?? '') === 'ok'): ?>

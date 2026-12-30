@@ -12,6 +12,7 @@ use App\Services\AuthService;
 use App\Services\GoogleOAuthService;
 use App\Services\PortailAuthService;
 use App\Services\PortailMailService;
+use RuntimeException;
 
 final class AuthController extends Controller
 {
@@ -24,20 +25,14 @@ final class AuthController extends Controller
             $this->redirect('/espace');
         }
 
-        $this->view('auth/connexion', [
-            'titre' => 'Connexion - CHU Novacare',
-            'erreur' => null,
-            'messageSucces' => isset($_GET['inscrit']) ? 'Votre compte a ete cree. Connectez-vous pour continuer.' : null,
-        ], 'layouts/public');
+        $this->redirigerVersAccueilConnexion();
     }
 
     public function connexion(): void
     {
         if (!csrf_verify($_POST['_csrf'] ?? null)) {
-            http_response_code(403);
-            $this->view('errors/403');
-
-            return;
+            $_SESSION['auth_erreur_connexion'] = 'Votre session de connexion a expiré. Rechargez la page et réessayez.';
+            $this->redirigerVersAccueilConnexion(true);
         }
 
         $email = trim($_POST['email'] ?? '');
@@ -156,17 +151,75 @@ final class AuthController extends Controller
             return;
         }
 
-        if (!empty($_SESSION['utilisateur_id'])) {
-            JetonRafraichissement::revokeAllForUser((int) $_SESSION['utilisateur_id']);
-            AuditService::enregistrer('auth', 'deconnexion', null, (int) $_SESSION['utilisateur_id']);
+        $utilisateurId = (int) ($_SESSION['utilisateur_id'] ?? 0);
+        header('Cache-Control: no-store');
+        $this->effacerSessionEtCookies();
+
+        if ($utilisateurId > 0) {
+            JetonRafraichissement::revokeAllForUser($utilisateurId);
+            AuditService::enregistrer('auth', 'deconnexion', null, $utilisateurId);
         }
 
-        $_SESSION = [];
-        session_destroy();
-
-        // Apres deconnexion, tout le monde revient sur le site public (l'accueil CHU Novacare). La connexion
-        // se fait ensuite via la modale « Se connecter » du site, superposee a la page.
         $this->redirect('/');
+    }
+
+    private function effacerSessionEtCookies(): void
+    {
+        $sessionCookie = session_name();
+        $sessionParams = session_get_cookie_params();
+        $_SESSION = [];
+
+        if (session_status() === PHP_SESSION_ACTIVE && !session_destroy()) {
+            throw new RuntimeException('Impossible de detruire la session.');
+        }
+
+        $sameSite = $_ENV['COOKIE_SAMESITE'] ?? 'Lax';
+        if (!in_array($sameSite, ['Lax', 'Strict', 'None'], true)) {
+            throw new RuntimeException('COOKIE_SAMESITE doit valoir Lax, Strict ou None.');
+        }
+
+        $secure = ($_ENV['APP_ENV'] ?? 'local') === 'production'
+            || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        if ($sameSite === 'None' && !$secure) {
+            throw new RuntimeException('COOKIE_SAMESITE=None exige HTTPS.');
+        }
+
+        $expiration = time() - 3600;
+        $cookies = [
+            [
+                'name' => $sessionCookie,
+                'path' => $sessionParams['path'] ?: '/',
+                'domain' => $sessionParams['domain'],
+                'secure' => $sessionParams['secure'],
+                'httponly' => $sessionParams['httponly'],
+                'samesite' => $sessionParams['samesite'] ?? 'Lax',
+            ],
+            ['name' => 'sges_access', 'path' => '/', 'httponly' => true],
+            ['name' => 'sges_refresh', 'path' => '/api/v1/auth', 'httponly' => true],
+            ['name' => 'sges_csrf', 'path' => '/', 'httponly' => false],
+        ];
+        $echecEffacement = false;
+
+        foreach ($cookies as $cookie) {
+            $options = [
+                'expires' => $expiration,
+                'path' => $cookie['path'],
+                'secure' => $cookie['secure'] ?? $secure,
+                'httponly' => $cookie['httponly'],
+                'samesite' => $cookie['samesite'] ?? $sameSite,
+            ];
+            if (($cookie['domain'] ?? '') !== '') {
+                $options['domain'] = $cookie['domain'];
+            }
+
+            if (!setcookie($cookie['name'], '', $options)) {
+                $echecEffacement = true;
+            }
+        }
+
+        if ($echecEffacement) {
+            throw new RuntimeException('Impossible d’effacer les cookies d’authentification.');
+        }
     }
 
     /**
@@ -349,13 +402,31 @@ final class AuthController extends Controller
         exit;
     }
 
-    private function rendreConnexion(string $erreur): void
+    private function rendreConnexion(string $erreur): never
     {
-        $this->view('auth/connexion', [
-            'titre' => 'Connexion - CHU Novacare',
-            'erreur' => $erreur,
-            'messageSucces' => null,
-        ], 'layouts/public');
+        $_SESSION['auth_erreur_connexion'] = $erreur;
+        $this->redirigerVersAccueilConnexion(true);
+    }
+
+    private function redirigerVersAccueilConnexion(bool $echec = false): never
+    {
+        $frontendUrl = rtrim(trim((string) ($_ENV['FRONTEND_URL'] ?? '')), '/');
+
+        if ($frontendUrl === '') {
+            $basePath = base_path();
+            $frontendPath = preg_replace('#/frontend/public$#i', '/frontend', $basePath);
+            if ($frontendPath === $basePath && !preg_match('#/frontend$#i', $basePath)) {
+                $frontendPath = rtrim($basePath, '/') . '/frontend';
+            }
+            $frontendUrl = $frontendPath !== '' ? $frontendPath : '/frontend';
+        }
+
+        $authState = $echec || ($_GET['auth'] ?? null) === 'echec'
+            ? 'echec'
+            : ((($_GET['auth'] ?? null) === 'inscription' || isset($_GET['inscrit'])) ? 'inscription' : '');
+        $query = $authState !== '' ? '?auth=' . $authState : '';
+        header('Location: ' . $frontendUrl . '/' . $query . '#connexion', true, 302);
+        exit;
     }
 
     /**
@@ -399,6 +470,6 @@ final class AuthController extends Controller
 
         AuthService::etablirSession($utilisateur, $seSouvenirDeMoi);
         AuditService::enregistrer('auth', 'connexion_reussie');
-        $this->redirect('/');
+        $this->redirect('/dashboard');
     }
 }
