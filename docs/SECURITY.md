@@ -4,10 +4,10 @@
 
 - Personnel via utilisateurs; patients via comptes patients.
 - Access JWT et refresh token dans des cookies HttpOnly Secure SameSite.
-- Le formulaire de connexion du portail public historique reste sur l'origine PHP et conserve sa validation CSRF de session; le frontend redirige vers cet accueil plutot que de copier le formulaire.
+- Le formulaire de connexion du portail public historique est servi via le proxy Netlify et conserve sa validation CSRF de session; l'origine PHP n'est pas exposee dans la barre d'adresse.
 - Une validation CSRF de connexion echouee bloque la tentative et ramene vers la modale avec un message de session expiree.
 - Jeton CSRF synchronise par cookie et en-tete pour les requetes mutantes; `GET /api/v1/auth/csrf` le fournit a chaque onglet.
-- Origines CORS explicites; pour un deploiement cross-site, utiliser `SameSite=None` avec HTTPS (`Secure`).
+- Origines CORS explicites; le proxy Netlify garde les pages et appels API sur la meme origine visible et peut conserver `SameSite=Lax`. Pour un deploiement directement cross-site, utiliser `SameSite=None` avec HTTPS (`Secure`).
 - JWT_SECRET, JWT_TTL, JWT_REFRESH_TTL et APP_ENCRYPTION_KEY uniquement depuis l'environnement.
 - Revocation des refresh tokens, rotation et enregistrement des sessions.
 

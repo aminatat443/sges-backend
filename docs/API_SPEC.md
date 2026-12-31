@@ -23,6 +23,8 @@ renvoie `data.utilisateur` et les permissions actives du role authentifie.
 
 Pour un frontend sur une origine distincte, l'origine exacte est configuree dans `CORS_ALLOWED_ORIGINS`;
 les requetes avec cookies utilisent `credentials: include` et un jeton CSRF.
+En production Netlify, `/api/*` est relaie en interne vers le backend et le frontend utilise l'origine Netlify
+comme base API; les cookies restent ainsi attaches a l'origine visible par le navigateur.
 Les ressources sont limitees aux permissions RBAC et a l'etablissement; les patients des medecins sont en plus
 limites aux patients qui leur sont referes ou qui figurent dans leurs consultations.
 Les autres modules ne sont pas exposes par cette API tant que leurs projections de donnees et leurs regles

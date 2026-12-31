@@ -26,16 +26,15 @@
 - Utiliser le logo officiel CHU Novacare fourni par l'utilisateur dans les interfaces, documents PDF et icones installables; ne pas afficher les anciennes variantes du logo principal.
 - Si des donnees medicales chiffrees ne peuvent pas etre dechiffrees, ne pas afficher « aucune connue » ni masquer l'erreur : afficher une alerte, demander une confirmation avant de poursuivre et permettre de contacter le personnel.
 
-### Accueil public statique
+### Accueil public sur Netlify
 
-- `/frontend/` sur Netlify redirige vers la page publique d'origine CHU Novacare rendue par le portail PHP historique sous `/frontend/` sur le backend; `SGES_PATIENT_PORTAL_URL` contient cette URL complete. Les routes publiques utilisent `/frontend/...`; `/frontend/public/` est un chemin physique local uniquement.
-- Le backend sert le portail MVC historique sous `/frontend/...` et conserve l'API REST sous `/api/v1/...`; CSS, JavaScript et images du portail proviennent du site frontend statique configure.
-- Sur Netlify, `SGES_PATIENT_PORTAL_URL` est une variable de build obligatoire; la configuration de build injecte l'URL et refuse de publier une page d'accueil sans portail configure.
-- Aucun ecran intermediaire visible ni bouton « Ouvrir le site » : redirection automatique; seul un message d'erreur apparait si l'URL du portail manque ou est invalide.
+- Netlify sert l'accueil CHU Novacare par proxy interne vers le portail PHP historique sous `/frontend/`; l'adresse affichee au patient reste toujours le domaine Netlify, sans redirection navigateur vers Render.
+- Les routes `/frontend/...` sont relayees au portail PHP et `/api/...` a l'API REST. Le navigateur appelle l'API sur la meme origine Netlify; les CSS, JavaScript et images sont servis par le frontend statique.
+- `/frontend/public/` reste un chemin physique local uniquement. Les erreurs d'indisponibilite sont presentees sans exposer l'adresse du backend.
 - L'accueil conserve le vrai layout, le diaporama des photos hospitalieres, les services, les parcours patients, les horaires et les interactions existantes; ne pas le remplacer par une page de substitution simplifiee.
 - Le formulaire unifie patient/personnel et l'inscription s'ouvrent dans la modale deja presente sur cet accueil, avec les controles CSRF et les deux realms cloisonnes.
-- Les routes explicites d'authentification restent accessibles; les acces a la racine du portail pour l'accueil utilise le parametre `portal=1` pour eviter une redirection en boucle vers le point d'entree statique.
-- Les liens d'inscription, de rendez-vous et de paiement pointent vers le portail historique configure; ils ne simulent pas une integration API absente.
+- Les routes explicites d'authentification restent accessibles via le meme domaine Netlify; le proxy transmet `portal=1` en interne pour afficher l'accueil public.
+- Les liens d'inscription, de rendez-vous et de paiement restent fonctionnels sans afficher l'origine du backend.
 - Respecter les styles, images et exigences responsive du portail existant.
 - Dans le chat d'assistance, l'en-tete et le champ de saisie restent visibles; seul le fil de messages defile et ne doit pas etre masque par le formulaire.
 

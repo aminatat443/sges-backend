@@ -22,6 +22,16 @@ Derniere mise a jour: 2026-12-30
 - Verification restante: construire et redeployer l'image sur Render; Docker n'est pas installe dans cet environnement.
 - Prochaine phase: relancer le deploy Render et verifier l'etat HTTP du portail et de l'API.
 
+## Correction - proxy transparent Netlify (2026-12-30)
+
+- L'accueil Netlify redirigeait le navigateur vers l'URL Render. Le JavaScript de redirection et sa configuration de build sont retires.
+- Netlify relaie maintenant `/` au portail PHP `/frontend/?portal=1`, `/frontend/...` aux routes MVC, `/api/...` a l'API REST, et les anciens chemins `/frontend/assets/...` aux assets statiques. Les appels API du navigateur utilisent l'origine Netlify; l'adresse Render n'est pas incluse dans le bundle frontend.
+- Le portail PHP existant continue de produire ses pages; aucune migration complete en SPA ni endpoint API n'est ajoute. Fonctionnalites preservees; migrations de base: aucune.
+- Fichiers modifies: `frontend/netlify.toml`, `frontend/netlify-build.mjs`, `frontend/assets-config.js`, `frontend/index.html`, suppression de `frontend/js/home.js` et `frontend/portal-config.js`, `frontend/README.md`, `backend/docs/UI_UX_SPECIFICATIONS.md`, `backend/docs/API_SPEC.md`, `backend/docs/SECURITY.md`, `backend/README.md` et ce statut.
+- Verification: build frontend sans variable d'URL portail, syntaxe JS, base API verifiee sur l'origine Netlify, routes de proxy verifiees, bundle sans URL Render, `git diff --check`.
+- Incident restant: la configuration n'est pas publiee. Le depot frontend doit etre pousse et redeploye sur Netlify; le code PHP/API Render n'a pas change. Les mises a jour documentaires backend sont a publier avec ce depot.
+- Prochaine phase: redeployer Netlify, confirmer `FRONTEND_URL`, `SGES_FRONTEND_STATIC_URL` et `CORS_ALLOWED_ORIGINS` cote Render, puis verifier la navigation, les assets, les cookies de session et les appels API sur l'origine Netlify.
+
 ## Identite visuelle - nouveau logo (2026-12-29)
 
 - Le nouveau logo CHU Novacare fourni par l'utilisateur remplace les anciennes variantes dans les interfaces publiques et de connexion, les barres laterales, les favicons, les recus et les documents PDF.
