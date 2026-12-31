@@ -1,6 +1,6 @@
 # Statut SGES
 
-Derniere mise a jour: 2026-12-30
+Derniere mise a jour: 2026-12-31
 
 ## Etat
 
@@ -31,6 +31,29 @@ Derniere mise a jour: 2026-12-30
 - Verification: build frontend sans variable d'URL portail, syntaxe JS, base API verifiee sur l'origine Netlify, routes de proxy verifiees, bundle sans URL Render, `git diff --check`.
 - Incident restant: la configuration n'est pas publiee. Le depot frontend doit etre pousse et redeploye sur Netlify; le code PHP/API Render n'a pas change. Les mises a jour documentaires backend sont a publier avec ce depot.
 - Prochaine phase: redeployer Netlify, confirmer `FRONTEND_URL`, `SGES_FRONTEND_STATIC_URL` et `CORS_ALLOWED_ORIGINS` cote Render, puis verifier la navigation, les assets, les cookies de session et les appels API sur l'origine Netlify.
+
+## Diagnostic - erreur connexion Google sur Netlify (2026-12-31)
+
+- Le site public et son formulaire s'affichent via le proxy Netlify. Le formulaire poste vers `/frontend/connexion/google`; une requete sans jeton CSRF est rejetee en 403, confirmant que la route PHP est atteinte.
+- Le navigateur a ensuite observe un POST avec un jeton CSRF valide retournant HTTP 500. Le proxy transmet la reponse (`x-render-origin-server: Apache`); la cause est cote application PHP et ne peut pas etre determinee a partir des seuls en-tetes.
+- `ErrorHandler` enregistre le detail des exceptions dans `backend/storage/logs/app.log` et les erreurs PDO de connexion dans `backend/storage/logs/database.log`, pas dans la sortie standard; les Runtime Logs Render peuvent donc ne rien montrer.
+- Aucune connexion ni creation de compte de test n'a ete rejouee. Aucune modification du flux Google ou des donnees patient.
+- Incident restant: lire l'exception horodatee dans Render Shell avant tout correctif du flux d'authentification.
+- Prochaine phase: extraire uniquement le type/code d'erreur et le fichier:ligne des journaux, sans partager les cookies, jetons CSRF, courriels ou donnees patient, puis corriger et retester.
+
+## Architecture directe Netlify -> API (2026-12-31)
+
+- Selon le choix de l'utilisateur, toutes les regles proxy/rewrite Netlify vers Render sont retirees; aucun fichier `_redirects` ni fallback SPA n'existait a conserver.
+- Le build Netlify exige `SGES_API_URL`, valide une origine HTTPS sans chemin ni secret, et genere `api-config.js`. `SgesApi` vise directement cette origine et ajoute les chemins existants `/api/v1/...`; aucun fallback relatif ou localhost en production.
+- Le middleware CORS du backend n'autorise que les origines exactes configurees; les credentials et en-tetes CORS sont emis pour une origine autorisee, le preflight OPTIONS refuse les origines non autorisees. `.env.example` contient uniquement des origines localhost de developpement.
+- Configuration de production a appliquer manuellement: Netlify `SGES_API_URL=https://sges-backend-bkqp.onrender.com`; Render `CORS_ALLOWED_ORIGINS=https://novacare-s.netlify.app`, `APP_ENV=production`, `COOKIE_SAMESITE=None`.
+- Fichiers modifies: `frontend/netlify.toml`, `frontend/netlify-build.mjs`, `frontend/api-config.js`, `frontend/assets-config.js`, `frontend/index.html`, `frontend/connexion.html`, `frontend/README.md`, `backend/app/middlewares/CorsMiddleware.php`, `backend/.env.example`, `backend/README.md`, `backend/docs/API_SPEC.md`, `backend/docs/SECURITY.md`, `backend/docs/UI_UX_SPECIFICATIONS.md` et ce statut.
+- Fonctionnalites API conservees; routes et migrations ajoutees: aucune. L'authentification existante utilise des cookies HttpOnly/CSRF; la prise en charge des cookies tiers varie selon le navigateur.
+- Limitation fonctionnelle acceptee temporairement: le portail public MVC patient (accueil, Google/patients, rendez-vous, paiements et examens) n'est pas migre vers l'API; il ne sera plus servi par Netlify apres suppression du proxy. L'API disponible couvre authentification du personnel et CRUD autorises des etablissements, utilisateurs et patients.
+- Verification: build frontend avec URL API HTTPS valide; build refuse si `SGES_API_URL` manque; syntaxe JS/PHP; configuration generee utilise directement l'origine Render; audit confirme aucune regle Netlify proxy/rewrite ni fichier `_redirects`; serveur PHP local confirme OPTIONS 204 et ACAO/credentials pour Netlify, OPTIONS 403 pour origine non autorisee; `AuthorizationServiceTest.php`; `git diff --check`.
+- Etat production observe avant deploiement de ces changements: le preflight Render renvoie les methodes/credentials mais aucun `Access-Control-Allow-Origin`; `GET /api/v1/auth/csrf` emet encore `SameSite=Lax`. Les variables Render et le middleware modifie ne sont donc pas encore actifs.
+- Incident restant: aucun test de navigateur post-deploiement, connexion, deconnexion, renouvellement cross-site ou CRUD authentifie n'a ete effectue. L'API n'expose que les CRUD etablissements, utilisateurs et patients; aucun formulaire de connexion ou parcours complet patient n'est encore migre vers le frontend statique.
+- Prochaine phase: pousser les deux depots, configurer les variables de production indiquees, redeployer, puis valider les cookies sur navigateurs cibles; migrer ensuite les modules patient manquants avant de restaurer le portail public.
 
 ## Identite visuelle - nouveau logo (2026-12-29)
 

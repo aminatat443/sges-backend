@@ -14,11 +14,14 @@ fixer `CORS_ALLOWED_ORIGINS` a l'origine frontend exacte, puis installer les dep
 `COOKIE_SAMESITE=Lax` convient aux sous-domaines du meme site; utiliser `None` uniquement avec
 HTTPS lorsque frontend et backend sont cross-site. `FRONTEND_URL` doit contenir l'URL publique de
 base du frontend (sans `/public`); elle sert aux retours vers l'accueil public.
-Pour servir le portail PHP historique et l'API sur Render sans exposer l'origine Render au navigateur,
-Netlify relaie `/frontend/...` et `/api/...` en interne. Conserver `FRONTEND_URL` sur le site Netlify et
-definir `SGES_FRONTEND_STATIC_URL` sur son origine (par exemple `https://novacare-s.netlify.app`).
-Les cookies restent same-site depuis le navigateur (`COOKIE_SAMESITE=Lax`); configurer l'origine Netlify
-exacte dans `CORS_ALLOWED_ORIGINS` cote Render.
+Le frontend Netlify appelle directement l'origine API HTTPS Render (sans chemin `/api`, car les routes
+incluent deja `/api/v1`). Dans Render, definir `CORS_ALLOWED_ORIGINS=https://novacare-s.netlify.app`,
+`APP_ENV=production` et `COOKIE_SAMESITE=None`; les cookies d'authentification sont HttpOnly et Secure.
+En developpement uniquement, ajouter l'origine locale exacte a `CORS_ALLOWED_ORIGINS`. Les navigateurs
+qui bloquent les cookies tiers peuvent empecher l'authentification cross-site; un domaine API personnalise
+sur le meme site principal peut etre necessaire.
+Le portail PHP historique n'est pas servi par le frontend statique sans proxy et reste a migrer vers
+l'API avant de retrouver toutes ses fonctions patient.
 
 ```bash
 composer install

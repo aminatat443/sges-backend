@@ -28,14 +28,11 @@
 
 ### Accueil public sur Netlify
 
-- Netlify sert l'accueil CHU Novacare par proxy interne vers le portail PHP historique sous `/frontend/`; l'adresse affichee au patient reste toujours le domaine Netlify, sans redirection navigateur vers Render.
-- Les routes `/frontend/...` sont relayees au portail PHP et `/api/...` a l'API REST. Le navigateur appelle l'API sur la meme origine Netlify; les CSS, JavaScript et images sont servis par le frontend statique.
-- `/frontend/public/` reste un chemin physique local uniquement. Les erreurs d'indisponibilite sont presentees sans exposer l'adresse du backend.
-- L'accueil conserve le vrai layout, le diaporama des photos hospitalieres, les services, les parcours patients, les horaires et les interactions existantes; ne pas le remplacer par une page de substitution simplifiee.
-- Le formulaire unifie patient/personnel et l'inscription s'ouvrent dans la modale deja presente sur cet accueil, avec les controles CSRF et les deux realms cloisonnes.
-- Les routes explicites d'authentification restent accessibles via le meme domaine Netlify; le proxy transmet `portal=1` en interne pour afficher l'accueil public.
-- Les liens d'inscription, de rendez-vous et de paiement restent fonctionnels sans afficher l'origine du backend.
-- Respecter les styles, images et exigences responsive du portail existant.
+- Netlify sert directement les fichiers statiques du frontend; aucune regle de proxy ou de redirection vers le backend n'est configuree.
+- L'origine HTTPS publique du backend est injectee par `SGES_API_URL`; le navigateur appelle directement les routes `/api/v1/...` et charge les assets depuis Netlify.
+- Les ressources disponibles via l'API sont actuellement l'authentification du personnel et les CRUD autorises des etablissements, utilisateurs et patients; les autres modules MVC ne sont pas exposes par l'API.
+- La migration du portail public PHP n'est pas terminee. Sans proxy, son accueil, l'authentification patient/Google, rendez-vous, paiements et examens ne sont pas servis par le site Netlify; ne pas presenter ces fonctions comme disponibles avant leur migration.
+- Respecter les styles SGES et les exigences responsive lors de la migration des ecrans.
 - Dans le chat d'assistance, l'en-tete et le champ de saisie restent visibles; seul le fil de messages defile et ne doit pas etre masque par le formulaire.
 
 ## Comportement sensible

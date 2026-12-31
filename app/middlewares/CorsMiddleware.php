@@ -12,18 +12,26 @@ final class CorsMiddleware
             'trim',
             explode(',', $_ENV['CORS_ALLOWED_ORIGINS'] ?? '')
         ));
-        $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+        $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-        if ($origin !== '' && in_array($origin, $allowed, true)) {
-            header('Access-Control-Allow-Origin: ' . $origin);
+        if ($origin !== '') {
             header('Vary: Origin');
         }
 
-        header('Access-Control-Allow-Credentials: true');
-        header('Access-Control-Allow-Headers: Authorization, Content-Type, X-CSRF-Token');
-        header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        if ($origin !== '' && in_array($origin, $allowed, true)) {
+            header('Access-Control-Allow-Origin: ' . $origin);
+            header('Access-Control-Allow-Credentials: true');
+            header('Access-Control-Allow-Headers: Authorization, Content-Type, X-CSRF-Token');
+            header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+            header('Access-Control-Max-Age: 600');
+        }
 
-        if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+        if ($method === 'OPTIONS') {
+            if ($origin !== '' && !in_array($origin, $allowed, true)) {
+                http_response_code(403);
+                exit;
+            }
             http_response_code(204);
             exit;
         }

@@ -21,10 +21,12 @@ La connexion et le renouvellement renvoient aussi un jeton CSRF dans `data.csrf_
 dans la session de l'onglet. Les jetons d'acces et de rafraichissement restent dans des cookies. Le profil
 renvoie `data.utilisateur` et les permissions actives du role authentifie.
 
-Pour un frontend sur une origine distincte, l'origine exacte est configuree dans `CORS_ALLOWED_ORIGINS`;
-les requetes avec cookies utilisent `credentials: include` et un jeton CSRF.
-En production Netlify, `/api/*` est relaie en interne vers le backend et le frontend utilise l'origine Netlify
-comme base API; les cookies restent ainsi attaches a l'origine visible par le navigateur.
+Le frontend utilise l'origine HTTPS du backend configuree par `SGES_API_URL` au build Netlify; chaque
+requete vise directement `/api/v1/...` sur ce domaine, sans redirection ni proxy Netlify.
+Le backend autorise uniquement les origines exactes listees dans `CORS_ALLOWED_ORIGINS`. Les requetes
+avec cookies utilisent `credentials: include`, `SameSite=None; Secure` en production et un jeton CSRF.
+Les navigateurs qui bloquent les cookies tiers peuvent encore empecher la session cross-site; un domaine
+API personnalise sur le meme site principal ou une authentification adaptee sera alors necessaire.
 Les ressources sont limitees aux permissions RBAC et a l'etablissement; les patients des medecins sont en plus
 limites aux patients qui leur sont referes ou qui figurent dans leurs consultations.
 Les autres modules ne sont pas exposes par cette API tant que leurs projections de donnees et leurs regles
