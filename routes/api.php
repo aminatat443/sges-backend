@@ -16,10 +16,22 @@ foreach ([
     'utilisateurs',
     'patients',
 ] as $resource) {
-    $router->add('GET', "/api/v1/{$resource}", [ResourceController::class, 'index']);
-    $router->add('GET', "/api/v1/{$resource}/{id}", [ResourceController::class, 'show']);
-    $router->add('POST', "/api/v1/{$resource}", [ResourceController::class, 'create']);
-    $router->add('PATCH', "/api/v1/{$resource}/{id}", [ResourceController::class, 'update']);
-    $router->add('PUT', "/api/v1/{$resource}/{id}", [ResourceController::class, 'update']);
-    $router->add('DELETE', "/api/v1/{$resource}/{id}", [ResourceController::class, 'delete']);
+    $router->add('GET', "/api/v1/{$resource}", static function () use ($resource): void {
+        (new ResourceController())->index($resource);
+    });
+    $router->add('GET', "/api/v1/{$resource}/{id}", static function (string $id) use ($resource): void {
+        (new ResourceController())->show($resource, $id);
+    });
+    $router->add('POST', "/api/v1/{$resource}", static function () use ($resource): void {
+        (new ResourceController())->create($resource);
+    });
+    $router->add('PATCH', "/api/v1/{$resource}/{id}", static function (string $id) use ($resource): void {
+        (new ResourceController())->update($resource, $id);
+    });
+    $router->add('PUT', "/api/v1/{$resource}/{id}", static function (string $id) use ($resource): void {
+        (new ResourceController())->update($resource, $id);
+    });
+    $router->add('DELETE', "/api/v1/{$resource}/{id}", static function (string $id) use ($resource): void {
+        (new ResourceController())->delete($resource, $id);
+    });
 }

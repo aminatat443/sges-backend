@@ -9,6 +9,7 @@
 - Jeton CSRF synchronise par cookie et en-tete pour les requetes mutantes; `GET /api/v1/auth/csrf` le fournit a chaque onglet.
 - Origine CORS Netlify explicite et exacte; aucun wildcard. Les preflights OPTIONS ne sont acceptes que pour une origine autorisee.
 - Les cookies API HttpOnly utilisent `SameSite=None; Secure` en production cross-site. Les politiques anti-cookies tiers des navigateurs peuvent bloquer ces cookies; ne pas les contourner en exposant les secrets ou en desactivant les protections.
+- Les exceptions non gerees de l'API sont journalisees cote serveur et renvoient un JSON generique HTTP 500, sans trace PHP ni details SQL au navigateur.
 - JWT_SECRET, JWT_TTL, JWT_REFRESH_TTL et APP_ENCRYPTION_KEY uniquement depuis l'environnement.
 - Revocation des refresh tokens, rotation et enregistrement des sessions.
 

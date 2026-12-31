@@ -29,9 +29,11 @@
 ### Accueil public sur Netlify
 
 - Netlify sert directement les fichiers statiques du frontend; aucune regle de proxy ou de redirection vers le backend n'est configuree.
+- L'accueil public (textes institutionnels, navigation, logo, CSS, JavaScript et cinq images originales du slider) est servi depuis `frontend/`; il s'affiche sans requete API et conserve les interactions du diaporama en mode hors-ligne.
+- Le formulaire professionnel reste visible avant toute requete API; les erreurs d'authentification reseau ou HTTP restent dans le formulaire.
 - L'origine HTTPS publique du backend est injectee par `SGES_API_URL`; le navigateur appelle directement les routes `/api/v1/...` et charge les assets depuis Netlify.
 - Les ressources disponibles via l'API sont actuellement l'authentification du personnel et les CRUD autorises des etablissements, utilisateurs et patients; les autres modules MVC ne sont pas exposes par l'API.
-- La migration du portail public PHP n'est pas terminee. Sans proxy, son accueil, l'authentification patient/Google, rendez-vous, paiements et examens ne sont pas servis par le site Netlify; ne pas presenter ces fonctions comme disponibles avant leur migration.
+- La migration du portail patient PHP n'est pas terminee. Les comptes patients/Google, rendez-vous, paiements et examens ne sont pas servis par le site statique; ne pas presenter ces fonctions comme disponibles avant leur migration.
 - Respecter les styles SGES et les exigences responsive lors de la migration des ecrans.
 - Dans le chat d'assistance, l'en-tete et le champ de saisie restent visibles; seul le fil de messages defile et ne doit pas etre masque par le formulaire.
 

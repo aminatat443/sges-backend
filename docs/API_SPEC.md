@@ -11,6 +11,9 @@
 - `/api/v1/auth/csrf`, `/api/v1/auth/login`, `/api/v1/auth/refresh`, `/api/v1/auth/logout`, `/api/v1/auth/profile`
 - `/api/v1/etablissements`, `/api/v1/utilisateurs`, `/api/v1/patients`
 
+L'API n'expose pas de page ou d'index sur `/` ou `/api/v1`; ces chemins repondent 404 par conception.
+Les requetes applicatives doivent utiliser une route declaree ci-dessus, sous `/api/v1/...`.
+
 Les operations CRUD exigent une permission active de `matrice_rbac`. Les listes acceptent `page` et `limit`
 (maximum 100) et renvoient les metadonnees de pagination. Les listes generiques d'utilisateurs ne renvoient
 jamais les empreintes de mot de passe, secrets 2FA ou jetons; la liste des patients ne renvoie pas les
@@ -23,6 +26,8 @@ renvoie `data.utilisateur` et les permissions actives du role authentifie.
 
 Le frontend utilise l'origine HTTPS du backend configuree par `SGES_API_URL` au build Netlify; chaque
 requete vise directement `/api/v1/...` sur ce domaine, sans redirection ni proxy Netlify.
+L'accueil public Netlify ne fait aucune requete API; les appels de session et de donnees ne commencent
+que sur les ecrans qui en ont besoin.
 Le backend autorise uniquement les origines exactes listees dans `CORS_ALLOWED_ORIGINS`. Les requetes
 avec cookies utilisent `credentials: include`, `SameSite=None; Secure` en production et un jeton CSRF.
 Les navigateurs qui bloquent les cookies tiers peuvent encore empecher la session cross-site; un domaine

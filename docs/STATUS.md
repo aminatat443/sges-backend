@@ -4,6 +4,10 @@ Derniere mise a jour: 2026-12-31
 
 ## Etat
 
+- Accueil public Netlify autonome: contenu institutionnel, navigation, logo et slider statiques; aucune requete API n'est necessaire au rendu.
+- Les cinq images originales du slider etaient deja dans `frontend/images/` (identiques a `frontend/public/assets/images/`); elles restent servies directement depuis Netlify.
+- Les formulaires professionnels s'affichent avant les appels API; les erreurs reseau/CORS sont visibles dans le formulaire et les requetes expirent apres 15 secondes.
+- L'utilisateur confirme que la base PostgreSQL Render cible est neuve et vide; un bootstrap PostgreSQL schema-only a ete prepare mais n'a pas ete applique.
 - Architecture actuelle: frontend statique sous `frontend/`, API REST sous `backend/`, MVC historique sous `backend/legacy/`.
 - Racine du workspace: seuls `backend/` et `frontend/`; documentation, migrations, configuration, stockage et dependances regroupes dans `backend/`.
 - Base cible: PostgreSQL.
@@ -12,6 +16,22 @@ Derniere mise a jour: 2026-12-31
 - Base MySQL originale: conservee jusqu'a validation complete.
 - Base PostgreSQL locale `sges` migree depuis la base MySQL active `sgess`; la source est conservee.
 - Les dossiers `frontend/` et `backend/` sont crees; le MVC historique reste a migrer.
+
+## Diagnostic et correction - accueil statique et routes directes (2026-12-31)
+
+- Le message d'indisponibilite etait du HTML statique dans `frontend/index.html`, pas un etat conditionnel. La racine Netlify sert maintenant une page institutionnelle statique; CSS, JavaScript, logo et les cinq images originales du slider sont construits depuis `frontend/`. Aucun appel API n'est fait au chargement de l'accueil.
+- L'URL exacte qui renvoie « Route introuvable » est `GET /` (et egalement `GET /api/v1`): l'API n'a pas d'index a ces chemins. Ce 404 est attendu et n'est pas appele par le frontend. Les endpoints valides sont sous `/api/v1/...`; `GET /api/v1/auth/csrf` renvoie 200 en production et `/api/v1/auth/profile` renvoie 401 sans session.
+- Le frontend configure l'origine Render sans suffixe `/api`; `SgesApi` ajoute lui-meme `/api/v1/...`. `netlify.toml` n'a aucune regle de proxy ou de redirection API, et aucun fichier `_redirects` n'existe.
+- Le test de production a aussi revele que le deploiement Render actuel n'inclut pas les derniers correctifs: `/api/v1/patients` renvoie encore un fatal PHP HTML avec HTTP 200. Les handlers CRUD omettaient leur argument ressource; `backend/routes/api.php` injecte maintenant explicitement la ressource et l'identifiant. Les erreurs non gerees de l'API sont journalisees et renvoyees en JSON generique HTTP 500, sans trace.
+- Les erreurs reseau du navigateur sont traitees localement et les appels API expirent apres 15 secondes. Le formulaire de connexion est rendu avant le controle asynchrone de session.
+- CORS production confirme: OPTIONS depuis `https://novacare-s.netlify.app` = 204 avec origin exact, credentials, Authorization, Content-Type, X-CSRF-Token et GET/POST/PUT/PATCH/DELETE/OPTIONS; origine non autorisee = 403. La configuration CORS existante suffisait; aucun wildcard ajoute.
+- Fichiers modifies: `frontend/index.html`, `frontend/js/public.js`, `frontend/css/portail.css`, `frontend/js/api.js`, `frontend/js/portal.js`, `frontend/README.md`, `backend/routes/api.php`, `backend/public/index.php`, `backend/migrations/postgresql/0001_initial_schema.sql`, `backend/migrations/postgresql/README.md`, `docs/API_SPEC.md`, `docs/DATABASE_SCHEMA.md`, `docs/SECURITY.md`, `docs/UI_UX_SPECIFICATIONS.md` et ce statut.
+- Fonctionnalites conservees: contenu public, services, navigation, images et controles du slider; connexion professionnelle et CRUD deja exposes restent directs vers l'API. Aucun changement de donnees ou route ajoutee; le bootstrap schema-only n'a pas ete execute en production.
+- Verification locale: build Netlify avec l'origine Render; scripts JS et PHP lintes; `AuthorizationServiceTest.php`; `git diff --check`; tests locaux des routes auth et CRUD non authentifiees (401 attendus, POST login vide 422, CSRF 200, OPTIONS 204); bootstrap applique avec succes a une base locale vide (59 tables, `utilisateurs` present, 0 ligne dans `utilisateurs` et `roles`); aucun import de donnees ni ecriture metier.
+- Verification navigateur avec l'API locale arretee: accueil et connexion continuent de s'afficher; les cinq images chargent; le slider avance automatiquement et le bouton suivant fonctionne; aucune requete API ne part de l'accueil. Les mesures Chrome a 1366, 768, 390 et 320 px ne montrent pas de debordement horizontal. Une requete backend bloquee laisse le formulaire de connexion visible avec l'erreur dans le formulaire.
+- Incident de production restant: l'utilisateur confirme que la base Render cible est neuve et vide; l'absence de `utilisateurs` vient donc du schema non initialise. Les migrations historiques `database/migrations/*.sql` sont MySQL; le dump PostgreSQL existant contient des lignes et n'a pas ete importe. Un bootstrap PostgreSQL schema-only sans donnees a ete prepare; verifier la version serveur Render et l'executer uniquement sur cette base vide, puis provisionner les roles/permissions et un premier compte de personnel de facon securisee.
+- Le portail patient (comptes, rendez-vous, paiements, resultats) n'est pas encore migre vers l'API et reste indisponible sur le frontend statique. Aucun compte de personnel n'est present dans la base vide; login reel et CRUD authentifie non testes.
+- Les changements sont locaux et non deployes. Aucun acces de gestion ou d'ecriture en production n'a ete effectue. Prochaine phase: verifier la version PostgreSQL Render, appliquer le bootstrap sur la base confirmee vide, configurer les donnees de reference et un compte initial, publier les deux depots, puis retester les endpoints et sessions sur le domaine Netlify.
 
 ## Correction - echec du build Render (2026-12-30)
 

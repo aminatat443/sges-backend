@@ -2,6 +2,31 @@
 
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+error_reporting(E_ALL);
+set_exception_handler(static function (Throwable $exception): void {
+    error_log(sprintf(
+        '[SGES API] %s: %s in %s:%d',
+        $exception::class,
+        $exception->getMessage(),
+        $exception->getFile(),
+        $exception->getLine()
+    ));
+
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+    }
+
+    echo json_encode([
+        'success' => false,
+        'message' => 'Une erreur interne est survenue. Veuillez reessayer plus tard.',
+        'data' => null,
+        'errors' => null,
+    ], JSON_UNESCAPED_UNICODE);
+});
+
 require dirname(__DIR__) . '/config/bootstrap.php';
 
 if (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') {
