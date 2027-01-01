@@ -26,10 +26,17 @@ final class JwtAuthMiddleware
         }
 
         try {
-            return JwtService::decode($token);
+            $payload = JwtService::decode($token);
         } catch (RuntimeException $exception) {
             JsonResponse::send(['message' => $exception->getMessage()], 401, false);
             return null;
         }
+
+        if (($payload['realm'] ?? 'personnel') !== 'personnel') {
+            JsonResponse::send(['message' => 'Acces reserve au personnel autorise.'], 403, false);
+            return null;
+        }
+
+        return $payload;
     }
 }

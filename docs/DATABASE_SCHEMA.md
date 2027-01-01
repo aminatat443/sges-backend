@@ -18,6 +18,7 @@
 - Aucun remplacement aveugle mysql_* ou mysql: ne vaut validation PostgreSQL.
 - Chaque migration sera transactionnelle.
 - `backend/migrations/postgresql/0001_initial_schema.sql` est un bootstrap transactionnel de schema uniquement, destine a une base PostgreSQL vide. Il ne contient pas de lignes ni de comptes; verifier la version PostgreSQL cible et les seeds necessaires avant execution.
+- `backend/migrations/postgresql/0002_patient_refresh_tokens.sql` cree le stockage de rotation des sessions patient pour les bases deja initialisees; le bootstrap initial inclut aussi cette table.
 - Les fichiers `database/migrations/*.sql` historiques utilisent MySQL et ne doivent pas etre executes sur PostgreSQL. Le dump `database/postgresql/sges_postgresql.sql` contient aussi des donnees et ne remplace pas un bootstrap schema-only.
 
 ## Verification

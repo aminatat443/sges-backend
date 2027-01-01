@@ -4,7 +4,8 @@
 
 - Layout principal avec sidebar, navbar, contenu, footer et notifications.
 - Le tableau de bord du personnel est accessible apres connexion sur `/frontend/dashboard`; `/frontend/` reste l'accueil public.
-- Connexion du personnel: e-mail et mot de passe, erreurs explicites, aucun jeton expose dans le stockage navigateur.
+- Connexion unifiee par un seul formulaire e-mail/mot de passe pour patients et personnel, sans choix de type de compte ni lien « Acces professionnel »; le serveur reconnait le realm depuis le compte et redirige vers l'espace correspondant.
+- Apres connexion patient, afficher uniquement les donnees de son profil validees par l'API; ne jamais ouvrir les modules ou donnees du back-office au realm patient.
 - Navigation des etablissements, utilisateurs et patients selon les permissions du compte; listes responsives, paginees et avec etats chargement/vide/erreur.
 - Liste des patients: identite et coordonnees uniquement; les informations medicales ne sont chargees que par les ecrans autorises du dossier.
 - Dashboards adaptant les widgets au role.
@@ -30,10 +31,11 @@
 
 - Netlify sert directement les fichiers statiques du frontend; aucune regle de proxy ou de redirection vers le backend n'est configuree.
 - L'accueil public (textes institutionnels, navigation, logo, CSS, JavaScript et cinq images originales du slider) est servi depuis `frontend/`; il s'affiche sans requete API et conserve les interactions du diaporama en mode hors-ligne.
-- Le formulaire professionnel reste visible avant toute requete API; les erreurs d'authentification reseau ou HTTP restent dans le formulaire.
+- Le formulaire unique patient/personnel reste visible avant toute requete API; les erreurs d'authentification reseau ou HTTP restent dans le formulaire.
 - L'origine HTTPS publique du backend est injectee par `SGES_API_URL`; le navigateur appelle directement les routes `/api/v1/...` et charge les assets depuis Netlify.
 - Les ressources disponibles via l'API sont actuellement l'authentification du personnel et les CRUD autorises des etablissements, utilisateurs et patients; les autres modules MVC ne sont pas exposes par l'API.
 - La migration du portail patient PHP n'est pas terminee. Les comptes patients/Google, rendez-vous, paiements et examens ne sont pas servis par le site statique; ne pas presenter ces fonctions comme disponibles avant leur migration.
+- L'API accepte l'authentification e-mail/mot de passe des comptes patient existants et retourne un profil patient minimal. En attendant la migration des donnees patient, son espace Netlify n'affiche pas de dossiers, rendez-vous ou resultats non servis par l'API.
 - Respecter les styles SGES et les exigences responsive lors de la migration des ecrans.
 - Dans le chat d'assistance, l'en-tete et le champ de saisie restent visibles; seul le fil de messages defile et ne doit pas etre masque par le formulaire.
 

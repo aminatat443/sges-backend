@@ -5334,6 +5334,23 @@ ALTER TABLE ONLY "public"."versions_consultations"
 -- PostgreSQL database dump complete
 --
 
+CREATE TABLE "public"."jetons_rafraichissement_patients" (
+    "id" BIGSERIAL NOT NULL,
+    "patient_id" BIGINT NOT NULL,
+    "jeton_hache" VARCHAR(64) NOT NULL,
+    "expire_a" TIMESTAMPTZ NOT NULL,
+    "revoque" SMALLINT NOT NULL DEFAULT 0,
+    "user_agent" VARCHAR(255),
+    "adresse_ip" VARCHAR(45),
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "jetons_rafraichissement_patients_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "jetons_rafraichissement_patients_jeton_hache_key" UNIQUE ("jeton_hache"),
+    CONSTRAINT "fk_jetons_rafraichissement_patients_patient"
+        FOREIGN KEY ("patient_id") REFERENCES "public"."patients" ("id")
+);
 
+CREATE INDEX "idx_jetons_rafraichissement_patients_patient"
+    ON "public"."jetons_rafraichissement_patients" ("patient_id");
 
 COMMIT;

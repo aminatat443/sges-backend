@@ -35,6 +35,88 @@ final class AuthController
         }
 
         $pdo = Database::getConnection();
+        $patientQuery = $pdo->prepare(
+            'SELECT id, nom, prenom, email, etablissement_id, numero_patient,
+                    mot_de_passe, compte_actif
+             FROM patients
+             WHERE email = :email
+               AND (mot_de_passe IS NOT NULL OR google_id IS NOT NULL)
+               AND deleted_at IS NULL
+             ORDER BY id
+             LIMIT 1'
+        );
+        $patientQuery->execute(['email' => $email]);
+        $patient = $patientQuery->fetch();
+
+        if ($patient !== false) {
+            if (
+                (int) $patient['compte_actif'] !== 1
+                || $patient['mot_de_passe'] === null
+                || !password_verify($password, (string) $patient['mot_de_passe'])
+            ) {
+                JsonResponse::send(['message' => 'Identifiants invalides.'], 401, false);
+                return;
+            }
+
+            $now = time();
+            $ttl = (int) ($_ENV['JWT_TTL'] ?? 1800);
+            $accessToken = JwtService::encode([
+                'sub' => (int) $patient['id'],
+                'realm' => 'patient',
+                'etablissement_id' => (int) $patient['etablissement_id'],
+                'iat' => $now,
+                'exp' => $now + $ttl,
+            ]);
+
+            $refreshTtl = (int) ($_ENV['JWT_REFRESH_TTL'] ?? 604800);
+            $refreshToken = bin2hex(random_bytes(32));
+            $csrfToken = bin2hex(random_bytes(32));
+            $pdo->beginTransaction();
+            try {
+                $pdo->prepare(
+                    'INSERT INTO jetons_rafraichissement_patients
+                     (patient_id, jeton_hache, expire_a, user_agent, adresse_ip)
+                     VALUES (:patient_id, :hash, :expire_a, :user_agent, :adresse_ip)'
+                )->execute([
+                    'patient_id' => (int) $patient['id'],
+                    'hash' => hash('sha256', $refreshToken),
+                    'expire_a' => gmdate('Y-m-d H:i:s', $now + $refreshTtl),
+                    'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? null,
+                    'adresse_ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+                ]);
+                $pdo->prepare(
+                    'UPDATE patients
+                     SET derniere_connexion = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                     WHERE id = :id'
+                )->execute(['id' => (int) $patient['id']]);
+                $pdo->commit();
+            } finally {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+            }
+
+            self::writeCookie('sges_access', $accessToken, self::cookieOptions($now + $ttl));
+            self::writeCookie('sges_refresh', $refreshToken, self::cookieOptions($now + $refreshTtl, '/api/v1/auth'));
+            self::writeCookie('sges_csrf', $csrfToken, self::cookieOptions($now + $refreshTtl, '/', false));
+
+            JsonResponse::send([
+                'message' => 'Connexion reussie.',
+                'data' => [
+                    'realm' => 'patient',
+                    'csrf_token' => $csrfToken,
+                    'patient' => [
+                        'id' => (int) $patient['id'],
+                        'nom' => $patient['nom'],
+                        'prenom' => $patient['prenom'],
+                        'email' => $patient['email'],
+                        'numero_patient' => $patient['numero_patient'],
+                    ],
+                ],
+            ]);
+            return;
+        }
+
         $stmt = $pdo->prepare(
             'SELECT u.id, u.nom, u.prenom, u.email, r.nom AS role_nom,
                     u.etablissement_id, u.mot_de_passe
@@ -56,13 +138,12 @@ final class AuthController
         $ttl = (int) ($_ENV['JWT_TTL'] ?? 1800);
         $token = JwtService::encode([
             'sub' => (int) $user['id'],
+            'realm' => 'personnel',
             'role' => $user['role_nom'],
             'etablissement_id' => (int) $user['etablissement_id'],
             'iat' => $now,
             'exp' => $now + $ttl,
         ]);
-
-        self::writeCookie('sges_access', $token, self::cookieOptions($now + $ttl));
 
         $refreshTtl = (int) ($_ENV['JWT_REFRESH_TTL'] ?? 604800);
         $refreshToken = bin2hex(random_bytes(32));
@@ -78,6 +159,7 @@ final class AuthController
             'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? null,
             'adresse_ip' => $_SERVER['REMOTE_ADDR'] ?? null,
         ]);
+        self::writeCookie('sges_access', $token, self::cookieOptions($now + $ttl));
         self::writeCookie('sges_refresh', $refreshToken, self::cookieOptions($now + $refreshTtl, '/api/v1/auth'));
 
         $csrfToken = bin2hex(random_bytes(32));
@@ -86,6 +168,7 @@ final class AuthController
         JsonResponse::send([
             'message' => 'Connexion reussie.',
             'data' => [
+                'realm' => 'personnel',
                 'csrf_token' => $csrfToken,
                 'utilisateur' => [
                     'id' => (int) $user['id'],
@@ -113,7 +196,8 @@ final class AuthController
         $pdo->beginTransaction();
         try {
             $stmt = $pdo->prepare(
-                'SELECT r.*, u.etablissement_id, role.nom AS role_nom
+                'SELECT r.id AS refresh_id, r.utilisateur_id AS account_id,
+                        u.etablissement_id, role.nom AS role_nom
                  FROM jetons_rafraichissement r
                  JOIN utilisateurs u ON u.id = r.utilisateur_id
                  JOIN roles role ON role.id = u.role_id
@@ -126,6 +210,30 @@ final class AuthController
             );
             $stmt->execute(['hash' => $hash]);
             $session = $stmt->fetch();
+            $realm = 'personnel';
+            $refreshTable = 'jetons_rafraichissement';
+            $accountColumn = 'utilisateur_id';
+
+            if ($session === false) {
+                $stmt = $pdo->prepare(
+                    'SELECT r.id AS refresh_id, r.patient_id AS account_id,
+                            p.etablissement_id
+                     FROM jetons_rafraichissement_patients r
+                     JOIN patients p ON p.id = r.patient_id
+                     WHERE r.jeton_hache = :hash
+                       AND r.revoque = 0
+                       AND r.expire_a > CURRENT_TIMESTAMP
+                       AND p.compte_actif = 1
+                       AND p.deleted_at IS NULL
+                     FOR UPDATE'
+                );
+                $stmt->execute(['hash' => $hash]);
+                $session = $stmt->fetch();
+                $realm = 'patient';
+                $refreshTable = 'jetons_rafraichissement_patients';
+                $accountColumn = 'patient_id';
+            }
+
             if ($session === false) {
                 $pdo->rollBack();
                 JsonResponse::send(['message' => 'Refresh token invalide ou expire.'], 401, false);
@@ -134,21 +242,25 @@ final class AuthController
 
             $now = time();
             $ttl = (int) ($_ENV['JWT_TTL'] ?? 1800);
-            $accessToken = JwtService::encode([
-                'sub' => (int) $session['utilisateur_id'],
-                'role' => $session['role_nom'],
+            $claims = [
+                'sub' => (int) $session['account_id'],
+                'realm' => $realm,
                 'etablissement_id' => (int) $session['etablissement_id'],
                 'iat' => $now,
                 'exp' => $now + $ttl,
-            ]);
+            ];
+            if ($realm === 'personnel') {
+                $claims['role'] = $session['role_nom'];
+            }
+            $accessToken = JwtService::encode($claims);
 
             $newRefreshToken = bin2hex(random_bytes(32));
             $update = $pdo->prepare(
-                'UPDATE jetons_rafraichissement
-                 SET revoque = 1
-                 WHERE id = :id AND revoque = 0'
+                "UPDATE {$refreshTable}
+                 SET revoque = 1, updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :id AND revoque = 0"
             );
-            $update->execute(['id' => (int) $session['id']]);
+            $update->execute(['id' => (int) $session['refresh_id']]);
             if ($update->rowCount() !== 1) {
                 $pdo->rollBack();
                 JsonResponse::send(['message' => 'Refresh token deja utilise.'], 401, false);
@@ -157,11 +269,11 @@ final class AuthController
 
             $refreshTtl = (int) ($_ENV['JWT_REFRESH_TTL'] ?? 604800);
             $pdo->prepare(
-                'INSERT INTO jetons_rafraichissement
-                 (utilisateur_id, jeton_hache, expire_a, user_agent, adresse_ip)
-                 VALUES (:utilisateur_id, :hash, :expire_a, :user_agent, :adresse_ip)'
+                "INSERT INTO {$refreshTable}
+                 ({$accountColumn}, jeton_hache, expire_a, user_agent, adresse_ip)
+                 VALUES (:account_id, :hash, :expire_a, :user_agent, :adresse_ip)"
             )->execute([
-                'utilisateur_id' => (int) $session['utilisateur_id'],
+                'account_id' => (int) $session['account_id'],
                 'hash' => hash('sha256', $newRefreshToken),
                 'expire_a' => gmdate('Y-m-d H:i:s', $now + $refreshTtl),
                 'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? null,
@@ -185,9 +297,18 @@ final class AuthController
     {
         $refreshToken = (string) ($_COOKIE['sges_refresh'] ?? '');
         if ($refreshToken !== '') {
-            Database::getConnection()
-                ->prepare('UPDATE jetons_rafraichissement SET revoque = 1 WHERE jeton_hache = :hash AND revoque = 0')
-                ->execute(['hash' => hash('sha256', $refreshToken)]);
+            $pdo = Database::getConnection();
+            $hash = hash('sha256', $refreshToken);
+            $pdo->prepare(
+                'UPDATE jetons_rafraichissement
+                 SET revoque = 1, updated_at = CURRENT_TIMESTAMP
+                 WHERE jeton_hache = :hash AND revoque = 0'
+            )->execute(['hash' => $hash]);
+            $pdo->prepare(
+                'UPDATE jetons_rafraichissement_patients
+                 SET revoque = 1, updated_at = CURRENT_TIMESTAMP
+                 WHERE jeton_hache = :hash AND revoque = 0'
+            )->execute(['hash' => $hash]);
         }
 
         $expires = time() - 3600;
@@ -215,6 +336,38 @@ final class AuthController
             $payload = JwtService::decode($token);
         } catch (\RuntimeException $exception) {
             JsonResponse::send(['message' => $exception->getMessage()], 401, false);
+            return;
+        }
+
+        if (($payload['realm'] ?? 'personnel') === 'patient') {
+            $stmt = Database::getConnection()->prepare(
+                'SELECT id, nom, prenom, email, numero_patient
+                 FROM patients
+                 WHERE id = :id
+                   AND compte_actif = 1
+                   AND deleted_at IS NULL'
+            );
+            $stmt->execute(['id' => (int) ($payload['sub'] ?? 0)]);
+            $patient = $stmt->fetch();
+            if ($patient === false) {
+                JsonResponse::send(['message' => 'Compte patient introuvable.'], 401, false);
+                return;
+            }
+
+            JsonResponse::send([
+                'message' => 'Profil patient authentifie.',
+                'data' => [
+                    'realm' => 'patient',
+                    'patient' => [
+                        'id' => (int) $patient['id'],
+                        'nom' => $patient['nom'],
+                        'prenom' => $patient['prenom'],
+                        'email' => $patient['email'],
+                        'numero_patient' => $patient['numero_patient'],
+                    ],
+                    'permissions' => [],
+                ],
+            ]);
             return;
         }
 
@@ -246,6 +399,7 @@ final class AuthController
         JsonResponse::send([
             'message' => 'Profil authentifie.',
             'data' => [
+                'realm' => 'personnel',
                 'utilisateur' => $user,
                 'permissions' => $permissions,
             ],

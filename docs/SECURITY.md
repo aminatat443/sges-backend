@@ -3,6 +3,8 @@
 ## Authentification
 
 - Personnel via utilisateurs; patients via comptes patients.
+- Un formulaire commun, mais des realms d'authentification cloisonnes: le backend determine le type de compte, emet un claim `realm` et stocke les refresh tokens patient separement.
+- Les routes CRUD generiques exigent le realm personnel; un JWT patient ne peut jamais autoriser une action du back-office.
 - Access JWT et refresh token dans des cookies HttpOnly Secure SameSite.
 - L'API est appelee directement depuis le navigateur sur son origine HTTPS; l'origine est configuree au build frontend et n'est pas un secret.
 - Une validation CSRF de connexion echouee bloque la tentative et ramene vers la modale avec un message de session expiree.

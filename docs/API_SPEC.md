@@ -19,10 +19,13 @@ Les operations CRUD exigent une permission active de `matrice_rbac`. Les listes 
 jamais les empreintes de mot de passe, secrets 2FA ou jetons; la liste des patients ne renvoie pas les
 informations medicales.
 
+`POST /api/v1/auth/login` accepte un email et un mot de passe depuis le formulaire unique. L'API reconnait
+le realm patient ou personnel cote serveur; le client ne peut pas choisir ni modifier ce realm. Les comptes
+patient utilisent leurs propres jetons de rafraichissement et ne recoivent aucune permission du back-office.
 `GET /api/v1/auth/csrf` amorce le jeton CSRF avant la lecture du profil, y compris dans un nouvel onglet.
 La connexion et le renouvellement renvoient aussi un jeton CSRF dans `data.csrf_token`; le frontend le conserve
 dans la session de l'onglet. Les jetons d'acces et de rafraichissement restent dans des cookies. Le profil
-renvoie `data.utilisateur` et les permissions actives du role authentifie.
+renvoie `data.realm` et soit `data.utilisateur` avec ses permissions, soit un objet `data.patient` minimal.
 
 Le frontend utilise l'origine HTTPS du backend configuree par `SGES_API_URL` au build Netlify; chaque
 requete vise directement `/api/v1/...` sur ce domaine, sans redirection ni proxy Netlify.
